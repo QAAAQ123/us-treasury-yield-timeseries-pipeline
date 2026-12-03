@@ -7,10 +7,10 @@ from transform import parse_yield_curve_records
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("year, month", [(1990, 1), (2004, None)])
-def test_yield_curve_request_returns_type_transformed_records(year, month):
+@pytest.mark.parametrize("year", [2024, 2025])
+def test_yield_curve_request_returns_type_transformed_records(year):
 
-    response = fetch_yield_curve_xml(year, month)
+    response = fetch_yield_curve_xml(year)
     records = parse_yield_curve_records(response)
 
     _assert_transfomed_records(records)

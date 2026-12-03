@@ -1,0 +1,58 @@
+# src/
+
+파이프라인 모듈이 있는 디렉터리다. 패키지(`__init__.py`)가 아니다. `pyproject.toml`의 `[tool.setuptools] py-modules`에 모듈 이름을 하나씩 등록하고, 서로 `from extract import ...`처럼 평면으로 import한다. **새 모듈을 추가하면 `py-modules`에도 반드시 추가해야 한다.** 빠뜨리면 설치 환경(CI, Actions)에서 import가 실패한다.
+
+## 데이터 흐름과 타입 계약
+
+```
+extract        → bytes | None                          (XML 원문, entry 존재 여부는 검사하지 않음)
+transform      → list[dict[str, date | float | None]]  (parse_yield_curve_records)
+missing_data   → 같은 형태의 레코드 목록               (휴장일 레코드 추가, 정책 위반 값은 None)
+transform      → pd.DataFrame                          (create_yield_curve_dataframe, wide format)
+load_csv       → data/mart/*.csv                       (Curve와 Spread를 항상 함께 저장)
+visualize      → str                                   (Plotly HTML)
+```
+
+`pipeline.py`가 이 단계들을 조립한다. 각 모듈은 자기 책임만 진다. 예를 들어 extract는 응답이 비었는지 따지지 않고, 값의 품질 처리는 missing_data가 맡는다.
+
+## 모듈별 참고
+
+### extract.py
+Treasury가 제공하는 URL은 세 종류다.
+- `fetch_yield_curve_archive_xml(start, end)`: 1990–2023 정적 아카이브. `SUPPORTED_ARCHIVE_RANGES`에 있는 구간만 허용한다.
+- `fetch_yield_curve_xml(year)`: 2024년부터 현재 연도까지, `par-yield-curve-rates-{year}.xml`. 2023년 이하는 Treasury가 404를 반환하므로 `_validate_args`가 막는다.
+- `fetch_current_month_yield_curve_xml()`: `current-month.xml`. 연월을 지정할 수 없다.
+- 응답이 200이 아니면 `requests.HTTPError`를 던진다. 본문이 비어 있으면 `None`을 반환한다.
+- 2026-12에 구 `pages/xml?data=...&field_tdr_date_value=...` 엔드포인트가 폐기됐다(이슈 #10). 다시 쓰지 않는다.
+
+### transform.py
+- XML의 `m:properties` 요소를 dict로 파싱한다.
+- `RECORD_KEY_MAP`(`NEW_DATE`→`date`, `BC_10YEAR`→`yield_10y` 등)으로 필드 이름을 바꾸고, 날짜는 `date`, 금리는 `float`로 변환한다. 빈 값은 `None`이 된다.
+- `create_yield_curve_dataframe`은 입력 리스트를 **제자리에서 정렬**한다.
+
+### missing_data.py
+- `handle_missing_data(records)`의 입력은 **날짜 오름차순이어야** 한다. 순서가 맞지 않거나 날짜가 중복되면 `ValueError`가 난다. 입력 dict를 직접 수정한다.
+- 관측일 사이에 공백(주말, 휴장일)이 있으면 그 날짜마다 직전 관측값을 복사한 레코드를 만든다. 그래서 CSV는 달력상 모든 날짜를 갖는다.
+- 공백 채우기는 입력으로 받은 레코드 범위 안에서만 동작한다. 증분 적재는 당월 데이터만 넣기 때문에 월 경계의 휴장일과 전월 누락분은 채워지지 않는다(알려진 한계, 이슈 #10 코멘트).
+- 만기별로 데이터가 제공된 기간이 다르다(`MATURITY_AVAILABLE_FROM`, `MATURITY_UNAVAILABLE_PERIODS`, 예: 20Y는 1993-10부터, 30Y는 2002–2006 중단). 이 기간 밖에 있는 값은 None으로 바꾼다.
+- `RECORD_KEY_MAP`이 transform.py와 중복 정의되어 있다. 키를 바꿀 때는 두 곳을 모두 고친다.
+
+### load_csv.py
+- 스키마 기준은 `CURVE_DTYPE_MAP`이고, 날짜를 뺀 금리 열은 `YIELD_DTYPES`다. 경로 상수는 `CURVE_PATH`와 `SPREAD_PATH`다.
+- `initialize_csv`: 정렬 → `_validate` → `_save` 순서로 동작한다.
+- `update_csv`: 신규 데이터를 검증한 뒤 기존 CSV와 `_merge`한다. 날짜가 겹치면 신규 값이 우선한다. 이어서 정렬하고 다시 검증한 뒤 `_save`한다.
+- `_save`는 Curve를 저장할 때마다 `_to_spread`로 Spread를 다시 계산해 함께 덮어쓴다. 따라서 두 CSV의 날짜 열은 항상 같다.
+
+### pipeline.py
+- `TODAY`는 America/New_York 시간대 기준이며, 모듈을 import할 때 한 번 계산된다.
+- `CURVE_PATH`와 `SPREAD_PATH`를 load_csv에서 이름으로 import해 쓴다. 그래서 테스트에서 경로를 바꿀 때는 두 모듈 모두 monkeypatch해야 한다.
+
+### visualize.py / logger_config.py
+- visualize는 DataFrame을 받아 HTML 문자열만 반환한다. Curve 차트는 처음에 3M, 2Y, 10Y만 표시한다(`VISIBLE_CURVE`).
+- 로깅은 `from logger_config import logger`(루트 로거, INFO 레벨)로 한다.
+
+## 코드 스타일
+
+- Google 스타일 docstring(`Args`, `Returns`, `Raises`)을 한국어로 쓴다.
+- 비공개 헬퍼는 `_` 접두사를 붙이고, 공개 함수 아래에 둔다. unit 테스트는 비공개 헬퍼도 직접 import해서 검증한다.
+- 타입 힌트는 `int | None`처럼 PEP 604 형식으로 쓴다.

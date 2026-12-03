@@ -7,6 +7,11 @@ from load_csv import CURVE_DTYPE_MAP, initialize_csv, update_csv
 from transform import create_yield_curve_dataframe, parse_yield_curve_records
 
 
+def _filter_october_2025(df: pd.DataFrame) -> pd.DataFrame:
+    dates = pd.to_datetime(df["date"])
+    return df[(dates >= "2025-10-01") & (dates <= "2025-10-31")].reset_index(drop=True)
+
+
 @pytest.mark.integration
 def test_update_csv_with_real_data(tmp_path, monkeypatch):
     curve_path = tmp_path / "yield_curve" / "yield_curve.csv"
@@ -16,9 +21,9 @@ def test_update_csv_with_real_data(tmp_path, monkeypatch):
     monkeypatch.setattr(load_csv, "SPREAD_PATH", spread_path)
 
     # 2025년 10월 데이터 수집 및 변환
-    response = fetch_yield_curve_xml(2025, 10)
+    response = fetch_yield_curve_xml(2025)
     records = parse_yield_curve_records(response)
-    curve_df = create_yield_curve_dataframe(records)
+    curve_df = _filter_october_2025(create_yield_curve_dataframe(records))
 
     # 10월 29일까지의 데이터로 초기 CSV 생성
     initial_curve_df = curve_df[
@@ -28,9 +33,9 @@ def test_update_csv_with_real_data(tmp_path, monkeypatch):
     initialize_csv(initial_curve_df)
 
     # 2025년 10월 데이터 재수집 및 증분 적재
-    response = fetch_yield_curve_xml(2025, 10)
+    response = fetch_yield_curve_xml(2025)
     records = parse_yield_curve_records(response)
-    new_curve_df = create_yield_curve_dataframe(records)
+    new_curve_df = _filter_october_2025(create_yield_curve_dataframe(records))
 
     update_csv(new_curve_df)
 

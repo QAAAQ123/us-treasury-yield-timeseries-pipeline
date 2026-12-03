@@ -75,7 +75,7 @@ def test_archive_xml_pipeline_returns_normalized_records():
 
 
 @pytest.mark.integration
-def test_monthly_xml_pipeline_returns_normalized_records():
-    xml_bytes = fetch_yield_curve_xml(2000, 10)
+def test_yearly_xml_pipeline_returns_normalized_records():
+    xml_bytes = fetch_yield_curve_xml(2024)
 
     _assert_pipeline_result(xml_bytes)
