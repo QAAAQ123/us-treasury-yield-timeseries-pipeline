@@ -2,6 +2,7 @@
 최초 작성일: 2026-10-21
 1차 수정일: 2026-10-24
 2차 수정일: 2026-11-17/코드 기준 동기화
+3차 수정일: 2026-12-03/Treasury XML URL 변경 반영(이슈 #10)
 
 ## 1. Daily Treasury Par Yield Curve Rates 데이터 제공 기간
 #### CSV 및 유저 친화적 데이터
@@ -11,8 +12,14 @@
 정리: 2023년 이전은 decade/2024,2025는 연단위/2026년은 월단위(매일 업데이트)
 
 #### XML 데이터
+##### 과거(~2026-11, 이슈 #10 이전)
 - field_tdr_date_value의 값으로 `YYYY` 형식을 지원한다.
 - field_tdr_date_value_month의 값으로 `YYYYmm`형식을 지원한다.
+
+##### 현재(2026-12~, 이슈 #10)
+- 쿼리 파라미터(`field_tdr_date_value`, `field_tdr_date_value_month`) 방식은 폐기되어 모든 조합이 404를 반환한다.
+- 2024년 이후 연도별 데이터는 정적 파일 `par-yield-curve-rates-{YYYY}.xml`로 제공한다. 2023년 이하는 연도별 파일이 없고 아카이브로만 제공한다.
+- 당월 데이터는 `current-month.xml`로 제공하며, 연월을 지정할 수 없다.
 
 #### 아카이브 XML 데이터 제공 기간(2026-10-24 추가)
 
@@ -58,6 +65,7 @@ Daily Treasury Par Yield Curve Rates의 XML 아카이브는 다음 기간으로 
 
 
 #### 1. 연도별·월별 XML 엔드포인트
+##### 과거(~2026-11, 이슈 #10 이전)
 - BaseURL: `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=YYYY`
     - YYYY에 1990부터 최신연도까지 넣을 수 있다.
     - `field_tdr_date_value`를 `field_tdr_date_value_month`로 바꾸면 YYYYmm(월단위)로 검색할 수 있다.
@@ -71,6 +79,33 @@ https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages
 - `field_tdr_date_value`에는 조회 연도를 지정한다.
 - `field_tdr_date_value_month`에는 조회 연월을 지정한다.
 - 데이터 가용 시작 연도는 1990년이다.
+
+##### 현재(2026-12~, 이슈 #10)
+연도별·당월 조회가 두 개의 정적 경로로 분리되었다.
+
+- Base URL: `https://home.treasury.gov/resource-center/data-chart-center/interest-rates`
+- 연도별: `BASE_URL/daily-treasury-rate-archives/par-yield-curve-rates-{year}.xml`
+- 당월: `BASE_URL/current-month/par-yield-curve/xml/current-month.xml`
+
+예시:
+```text
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2024.xml
+
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/xml/current-month.xml
+```
+
+확인 결과(2026-12-03 기준):
+
+| 요청 | 상태 | 레코드 수 | 기간 |
+|---|---|---|---|
+| `par-yield-curve-rates-2023.xml` | 404 | - | 1990-2023 아카이브로만 제공 |
+| `par-yield-curve-rates-2024.xml` | 200 | 250 | 2024-01-02 ~ 2024-12-31 |
+| `par-yield-curve-rates-2025.xml` | 200 | 249 | 2025-01-02 ~ 2025-12-31 |
+| `par-yield-curve-rates-2026.xml` | 200 | 230 | 2026-01-02 ~ 2026-12-02 |
+| `current-month.xml` | 200 | 2 | 2026-12-01 ~ 2026-12-02 |
+
+- XML 형식과 필드 구성은 기존과 같아 `parse_yield_curve_records`로 수정 없이 파싱된다.
+- 연도별 URL의 가용 시작 연도는 2024년이다.
 
 #### 2. 아카이브 XML URL(2026-10-24 추가)
 
@@ -209,6 +244,8 @@ for entry in root.findall(".//{*}entry"):
 
 #### 1. 요청 함수 구성
 
+##### 과거(~2026-11, 이슈 #10 이전)
+
 데이터 제공 방식이 다르므로 아카이브 요청과 연도별·월별 요청을 별도 함수로 분리한다.
 
 | 함수 | 책임 |
@@ -226,6 +263,21 @@ for entry in root.findall(".//{*}entry"):
 
 Extract 단계에서는 XML을 파싱하거나 CSV로 저장하지 않고, 원본 응답을 반환하는 책임만 유지한다.
 
+##### 현재(2026-12~, 이슈 #10)
+
+연도별 요청과 당월 요청의 URL이 분리되어, 당월 요청 함수를 따로 둔다. 월 파라미터 생성 로직(`_setup_params`)은 제거했다.
+
+| 함수 | 책임 |
+|---|---|
+| `fetch_yield_curve_archive_xml(start_year, end_year)` | 지정된 기간의 정적 아카이브 XML 요청(변경 없음) |
+| `fetch_yield_curve_xml(year)` | `par-yield-curve-rates-{year}.xml` 연도별 XML 요청 |
+| `fetch_current_month_yield_curve_xml()` | `current-month.xml` 당월 XML 요청 |
+| `_get_response(url)` | GET 요청(timeout 30초) 후 원본 Response 반환 |
+| `_validate_archive_args(start_year, end_year)` | 아카이브 연도 인자 타입 및 지원 구간 검증(변경 없음) |
+| `_validate_args(year)` | 연도(2024~현재 연도) 인자 유효성 검증 |
+
+상태 코드 검사, 반환값(`bytes` 또는 `None`), 재시도 없음 등 나머지 동작은 과거와 같다.
+
 #### 2. 초기 적재(Initial Load)
 
 - `fetch_yield_curve_archive_xml(1990, 2023)`을 이용해 통합 아카이브 XML을 요청한다.
@@ -234,5 +286,13 @@ Extract 단계에서는 XML을 파싱하거나 CSV로 저장하지 않고, 원�
 
 #### 3. 증분 적재(Incremental Load)
 
+##### 과거(~2026-11, 이슈 #10 이전)
+
 - `fetch_yield_curve_xml(current_year, current_month)`로 현재 연월(America/New_York 기준)의 월별 XML만 요청한다.
 - 수집한 데이터는 Transform 단계에서 정제 및 검증한 후 Load 단계에서 기존 CSV 데이터와 병합하고 중복을 제거한다.
+
+##### 현재(2026-12~, 이슈 #10)
+
+- `fetch_current_month_yield_curve_xml()`로 `current-month.xml`을 요청한다. 연월을 지정할 수 없어 항상 Treasury 기준 당월 데이터만 받는다.
+- 이후 Transform·Load 단계는 과거와 같다.
+- 당월만 받으므로 월 경계 휴장일 레코드와 전월 누락 데이터는 복구되지 않는다(별도 이슈로 분리 예정).
