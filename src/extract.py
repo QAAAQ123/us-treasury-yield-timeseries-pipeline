@@ -15,9 +15,14 @@ YIELD_CURVE_ARCHIVE_URL = (
     "interest-rates/daily-treasury-rate-archives/"
     "par-yield-curve-rates-{start}-{end}.xml"
 )
-YIELD_CURVE_URL = (
+YIELD_CURVE_YEAR_URL = (
     "https://home.treasury.gov/resource-center/data-chart-center/"
-    "interest-rates/pages/xml"
+    "interest-rates/daily-treasury-rate-archives/"
+    "par-yield-curve-rates-{year}.xml"
+)
+YIELD_CURVE_CURRENT_MONTH_URL = (
+    "https://home.treasury.gov/resource-center/data-chart-center/"
+    "interest-rates/current-month/par-yield-curve/xml/current-month.xml"
 )
 
 SUPPORTED_ARCHIVE_RANGES = (
@@ -29,12 +34,11 @@ SUPPORTED_ARCHIVE_RANGES = (
 )
 
 
-def fetch_yield_curve_xml(year: int, month: int | None = None) -> bytes | None:
-    """지정된 연도 또는 연월의 Treasury 금리 XML을 요청한다.
+def fetch_yield_curve_xml(year: int) -> bytes | None:
+    """지정된 연도의 Treasury 금리 XML을 요청한다.
 
     Args:
-        year(int): 요청할 년도
-        month(int | None): 요청할 월(기본값은 None)
+        year(int): 요청할 년도(2024년 이후)
     Returns:
         bytes: 응답 본문의 XML 데이터 원본(entry태그 존재 여부 미확인)
         None: 데이터가 없는 경우
@@ -43,20 +47,36 @@ def fetch_yield_curve_xml(year: int, month: int | None = None) -> bytes | None:
         requests.RequestException: HTTP 요청에 실패
         requests.HTTPError: HTTP 응답 상태 코드가 200 OK가 아닌 모든 경우
     """
-    _validate_args(year, month)
+    _validate_args(year)
 
-    params = _setup_params(year, month)
+    response = _get_response(YIELD_CURVE_YEAR_URL.format(year=year))
 
-    response = _get_response(YIELD_CURVE_URL, params)
-
-    logger.info(
-        "응답 완료: %s년 %s월 (상태 코드: %s)", year, month, response.status_code
-    )
+    logger.info("응답 완료: %s년 (상태 코드: %s)", year, response.status_code)
 
     if response.status_code != 200:
         raise requests.HTTPError(f"status={response.status_code}", response=response)
 
     # Extract에서는 entry 존재 유무와 상관없이 추출만 진행한다.
+    return response.content or None
+
+
+def fetch_current_month_yield_curve_xml() -> bytes | None:
+    """당월 Treasury 금리 XML을 요청한다.
+
+    Returns:
+        bytes: 응답 본문의 XML 데이터 원본(entry태그 존재 여부 미확인)
+        None: 데이터가 없는 경우
+    Raises:
+        requests.RequestException: HTTP 요청에 실패
+        requests.HTTPError: HTTP 응답 상태 코드가 200 OK가 아닌 모든 경우
+    """
+    response = _get_response(YIELD_CURVE_CURRENT_MONTH_URL)
+
+    logger.info("응답 완료: 당월 (상태 코드: %s)", response.status_code)
+
+    if response.status_code != 200:
+        raise requests.HTTPError(f"status={response.status_code}", response=response)
+
     return response.content or None
 
 
@@ -123,67 +143,31 @@ def _validate_archive_args(start_year: int, end_year: int) -> None:
         raise ValueError(f"unsupported archive range: {start_year}-{end_year}")
 
 
-def _get_response(url: str, params: dict[str, str] | None = None) -> Response:
+def _get_response(url: str) -> Response:
     """URL에 GET 요청을 보내고 원본 Response를 반환한다.
 
     Args:
         url: 요청할 URL.
-        params: 쿼리스트링으로 붙일 파라미터. 없으면 None.
     Returns:
         requests.Response 객체. 상태 코드 검사는 호출하는 쪽에서 한다.
     Raises:
         requests.RequestException: 연결 실패, 타임아웃 등 네트워크 오류.
     """
-    return requests.get(url, params=params, timeout=30)
+    return requests.get(url, timeout=30)
 
 
-def _setup_params(year: int, month: int | None) -> dict[str, str]:
-    """미국 재무부 금리 데이터 요청에 사용할 URL 파라미터를 생성한다.
-
-    월이 지정되지 않으면 연도 기준 파라미터를 생성하고,
-    월이 지정되면 연월 기준 파라미터를 생성한다.
-    한 자리 월은 두 자리로 표현한다.
+def _validate_args(year: int) -> None:
+    """year 인자의 유효성을 검증한다.
 
     Args:
-        year: 조회할 연도.
-        month: 조회할 월. None이면 연도 기준으로 조회한다.
-    Returns:
-        미국 재무부 API 요청에 사용할 URL 파라미터 딕셔너리.
-    """
-    if month is None:
-        return {
-            "data": "daily_treasury_yield_curve",
-            "field_tdr_date_value": f"{year!s}",
-        }
-
-    return {
-        "data": "daily_treasury_yield_curve",
-        "field_tdr_date_value_month": f"{year!s}{month:02d}",
-    }
-
-
-def _validate_args(year: int, month: int | None) -> None:
-    """year와 month 인자의 유효성을 검증한다.
-
-    Args:
-        year: 조회할 연도. 1990년부터 현재 연도까지 허용한다.
-        month: 조회할 월. None 또는 1부터 12까지의 정수를 허용한다.
+        year: 조회할 연도. 2024년부터 현재 연도까지 허용한다.
+            (2023년 이전은 연도별 URL이 없어 아카이브로만 조회한다.)
     Raises:
-        TypeError: year가 int가 아니거나 month가 int 또는 None이 아닌 경우.
-        ValueError: year 또는 month가 허용 범위를 벗어나거나,
-            year와 month가 미래 날짜를 나타내는 경우.
+        TypeError: year가 int가 아닌 경우.
+        ValueError: year가 허용 범위를 벗어난 경우.
     """
     if not isinstance(year, int):
         raise TypeError(f"year must be int, year: {type(year).__name__}")
-    if month is not None and not isinstance(month, int):
-        raise TypeError(f"month must be int or None, month: {type(month).__name__}")
 
-    today = date.today()
-
-    if year < 1990 or year > today.year:
+    if year < 2024 or year > date.today().year:
         raise ValueError(f"year out of range: {year}")
-    if month is not None and not 1 <= month <= 12:
-        raise ValueError(f"month out of range: {month}")
-
-    if month is not None and date(year, month, 1) > today:
-        raise ValueError(f"requested: {year}-{month}")

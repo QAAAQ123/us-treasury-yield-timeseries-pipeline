@@ -15,7 +15,11 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from extract import fetch_yield_curve_archive_xml, fetch_yield_curve_xml
+from extract import (
+    fetch_current_month_yield_curve_xml,
+    fetch_yield_curve_archive_xml,
+    fetch_yield_curve_xml,
+)
 from load_csv import CURVE_PATH, SPREAD_PATH, YIELD_DTYPES, initialize_csv, update_csv
 from logger_config import logger
 from missing_data import handle_missing_data
@@ -55,11 +59,8 @@ def run_initial_pipeline() -> None:
 
 def run_incremental_pipeline() -> None:
     """신규 데이터를 수집하여 CSV를 증분 적재한다."""
-    current_year = TODAY.year
-    current_month = TODAY.month
-
     curve_records: list[dict[str, date | str | None]] = parse_yield_curve_records(
-        fetch_yield_curve_xml(current_year, current_month)
+        fetch_current_month_yield_curve_xml()
     )
     if not curve_records:
         logger.info("신규 데이터가 없어 증분 적재를 건너뜁니다.")
