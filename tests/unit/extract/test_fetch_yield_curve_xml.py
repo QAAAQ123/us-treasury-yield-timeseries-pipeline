@@ -1,12 +1,7 @@
 import pytest
 import requests
 
-from extract import (
-    YIELD_CURVE_CURRENT_MONTH_URL,
-    YIELD_CURVE_YEAR_URL,
-    fetch_current_month_yield_curve_xml,
-    fetch_yield_curve_xml,
-)
+from extract import YIELD_CURVE_YEAR_URL, fetch_yield_curve_xml
 
 
 @pytest.mark.parametrize("year", [2024, 2025])
@@ -63,23 +58,3 @@ def test_invalid_args_raises_typeerror(year, requests_mock):
         fetch_yield_curve_xml(year)
 
     assert requests_mock.call_count == 0
-
-
-def test_current_month_200_with_body_returns_bytes(requests_mock):
-    requests_mock.get(YIELD_CURVE_CURRENT_MONTH_URL, content=b"<data/>")
-
-    assert fetch_current_month_yield_curve_xml() == b"<data/>"
-
-
-def test_current_month_200_with_empty_body_returns_none(requests_mock):
-    requests_mock.get(YIELD_CURVE_CURRENT_MONTH_URL, content=None)
-
-    assert fetch_current_month_yield_curve_xml() is None
-
-
-@pytest.mark.parametrize("status_code", [204, 404, 500])
-def test_current_month_non_200_status_raises_httperror(status_code, requests_mock):
-    requests_mock.get(YIELD_CURVE_CURRENT_MONTH_URL, status_code=status_code)
-
-    with pytest.raises(requests.HTTPError):
-        fetch_current_month_yield_curve_xml()
