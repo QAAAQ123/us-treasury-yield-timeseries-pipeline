@@ -56,6 +56,7 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
   - `planning/`: 데이터 정책과 스택 결정
   - `test/`: e2e 시나리오
   - `retro/`: 회고
+  - `data_glossary.md`: 데이터 용어 사전(휴장일 = 공휴일 휴장일 + 주말 등). 용어를 새로 쓰거나 뜻이 바뀌면 함께 갱신한다.
   - 코드 동작을 바꾸면 해당 `docs/`도 갱신한다. 기존 설명은 수정·삭제하지 않고 `과거(~시점)` / `현재(시점~, 이슈 #N)` 소제목으로 나누어 현재 내용을 덧붙이고, 문서 상단에 수정일을 추가한다.
 
 ## 자동화 (`.github/workflows/`)
