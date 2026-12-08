@@ -3,6 +3,7 @@
 1차 수정일: 2026-11-16/배포 전략 수정
 2차 수정일: 2026-11-17/코드 기준 동기화
 3차 수정일: 2026-12-03/Treasury XML URL 변경 반영(이슈 #10)
+4차 수정일: 2026-12-08/증분 적재 2개년 연도별 조회로 변경(이슈 #12)
 
 > TimeZone은 미국 동부 시간(New York)을 기준으로 한다.
 > 업데이트 시간 정책은 [Policy Issues/Treasury Yield Curve Methodology](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology)에서 확인할 수 있다.
@@ -20,7 +21,10 @@
 ## 2. 증분 데이터 적재 파이프라인(run_incremental_pipeline)
 1. 현재 연월 데이터 수집: fetch_yield_curve_xml
    - 과거(~2026-11, 이슈 #10 이전): `fetch_yield_curve_xml(current_year, current_month)`로 연월 파라미터 요청
-   - 현재(2026-12~, 이슈 #10): `fetch_current_month_yield_curve_xml()`로 `current-month.xml` 요청
+   - 과거(2026-12-03~2026-12-07, 이슈 #10): `fetch_current_month_yield_curve_xml()`로 `current-month.xml` 요청
+   - 현재(2026-12-08~, 이슈 #12): `fetch_yield_curve_xml(전년도)`, `fetch_yield_curve_xml(올해)`로 2개년 연도별 XML 요청
+     - 두 연도의 records를 전년도, 올해 순서로 결합(날짜 오름차순 유지)
+     - 어느 한 연도라도 404 등으로 요청이 실패하면 `requests.HTTPError`로 실패(1월 초 올해 파일이 없을 때 포함)
 2. 수집한 데이터를 파싱후 record(`list[dict]`)로 변환: parse_yield_curve_records
    - 수집한 record가 없으면 이후 단계를 실행하지 않고 종료
 3. 결측 데이터 처리 및 데이터 정책 적용: handle_missing_data

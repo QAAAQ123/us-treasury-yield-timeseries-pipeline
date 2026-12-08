@@ -41,7 +41,7 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
 ```
 
 - **초기 적재**(`run_initial_pipeline`): 1990년부터 현재까지 전체 데이터로 CSV를 새로 만든다. 평소에는 실행하지 않는다.
-- **증분 적재**(`run_incremental_pipeline`): 당월 데이터만 받아 기존 CSV에 날짜 기준으로 upsert한다. 매일 자동 실행된다.
+- **증분 적재**(`run_incremental_pipeline`): 전년도와 올해, 2개년 연도별 데이터를 받아 기존 CSV에 날짜 기준으로 upsert한다. 매일 자동 실행된다. 월·연도 경계 휴장일과 누락 영업일이 다음 실행에서 복구된다(이슈 #12).
 - **시각화**(`generate_visualizations`): CSV를 읽어 HTML 문자열을 만든다. 파일 저장은 `deploy.yaml`이 한다.
 
 ## 저장소 레이아웃
