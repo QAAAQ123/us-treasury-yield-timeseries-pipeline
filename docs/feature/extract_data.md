@@ -3,6 +3,7 @@
 1차 수정일: 2026-10-24
 2차 수정일: 2026-11-17/코드 기준 동기화
 3차 수정일: 2026-12-03/Treasury XML URL 변경 반영(이슈 #10)
+4차 수정일: 2026-12-08/증분 적재 2개년 연도별 조회로 변경(이슈 #12)
 
 ## 1. Daily Treasury Par Yield Curve Rates 데이터 제공 기간
 #### CSV 및 유저 친화적 데이터
@@ -278,6 +279,23 @@ Extract 단계에서는 XML을 파싱하거나 CSV로 저장하지 않고, 원�
 
 상태 코드 검사, 반환값(`bytes` 또는 `None`), 재시도 없음 등 나머지 동작은 과거와 같다.
 
+##### 현재(2026-12-08~, 이슈 #12)
+
+증분 적재가 연도별 XML을 사용하도록 바뀌어 당월 요청 함수와 URL 상수를 제거했다.
+
+| 함수 | 책임 |
+|---|---|
+| `fetch_yield_curve_archive_xml(start_year, end_year)` | 지정된 기간의 정적 아카이브 XML 요청(변경 없음) |
+| `fetch_yield_curve_xml(year)` | `par-yield-curve-rates-{year}.xml` 연도별 XML 요청(변경 없음) |
+| `_get_response(url)` | GET 요청(timeout 30초) 후 원본 Response 반환(변경 없음) |
+| `_validate_archive_args(start_year, end_year)` | 아카이브 연도 인자 타입 및 지원 구간 검증(변경 없음) |
+| `_validate_args(year)` | 연도(2024~현재 연도) 인자 유효성 검증(변경 없음) |
+
+- 제거: `fetch_current_month_yield_curve_xml()`, `YIELD_CURVE_CURRENT_MONTH_URL`
+- 상태 코드 404도 과거와 같이 `requests.HTTPError`를 발생시킨다. URL 변경(이슈 #10) 같은 Treasury 측 변경이 실패로 드러나게 하기 위해서다.
+  - 새해 첫 영업일 데이터가 공개되기 전에는 올해 연도 파일이 없어 404일 수 있고, 이 경우 증분 적재가 실패한다.
+  - 실제 1월 초 응답은 아직 확인하지 못했다(2027-01 초 확인 예정).
+
 #### 2. 초기 적재(Initial Load)
 
 - `fetch_yield_curve_archive_xml(1990, 2023)`을 이용해 통합 아카이브 XML을 요청한다.
@@ -296,3 +314,11 @@ Extract 단계에서는 XML을 파싱하거나 CSV로 저장하지 않고, 원�
 - `fetch_current_month_yield_curve_xml()`로 `current-month.xml`을 요청한다. 연월을 지정할 수 없어 항상 Treasury 기준 당월 데이터만 받는다.
 - 이후 Transform·Load 단계는 과거와 같다.
 - 당월만 받으므로 월 경계 휴장일 레코드와 전월 누락 데이터는 복구되지 않는다(별도 이슈로 분리 예정).
+
+##### 현재(2026-12-08~, 이슈 #12)
+
+- 매일 `fetch_yield_curve_xml(전년도)`, `fetch_yield_curve_xml(올해)`로 2개년 연도별 XML을 요청한다(연도는 America/New_York 기준).
+- 두 연도의 레코드를 전년도, 올해 순서로 합쳐 `handle_missing_data`에 넣는다. 입력에 전월(전년도) 마지막 영업일이 함께 들어오므로 월·연도 경계의 휴장일 레코드가 채워진다.
+- 매일 2개년 전체를 다시 받으므로 장애나 공개 지연으로 빠진 영업일도 다음 실행에서 복구된다. `update_csv`가 날짜 기준 upsert이므로 기존 CSV를 따로 조회하지 않는다.
+- 어느 한 연도라도 요청이 실패하면(404 포함) 적재하지 않고 실패한다. 두 연도 모두 레코드가 없으면 적재를 건너뛴다.
+- 대안 비교(연도 경계에서만 기존 CSV의 마지막 레코드를 기준값으로 쓰는 방법 등)와 선택 근거는 이슈 #12에 정리했다.

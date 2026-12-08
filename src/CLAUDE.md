@@ -18,11 +18,11 @@ visualize      → str                                   (Plotly HTML)
 ## 모듈별 참고
 
 ### extract.py
-Treasury가 제공하는 URL은 세 종류다.
+파이프라인이 쓰는 Treasury URL은 두 종류다.
 - `fetch_yield_curve_archive_xml(start, end)`: 1990–2023 정적 아카이브. `SUPPORTED_ARCHIVE_RANGES`에 있는 구간만 허용한다.
 - `fetch_yield_curve_xml(year)`: 2024년부터 현재 연도까지, `par-yield-curve-rates-{year}.xml`. 2023년 이하는 Treasury가 404를 반환하므로 `_validate_args`가 막는다.
-- `fetch_current_month_yield_curve_xml()`: `current-month.xml`. 연월을 지정할 수 없다.
-- 응답이 200이 아니면 `requests.HTTPError`를 던진다. 본문이 비어 있으면 `None`을 반환한다.
+- 응답이 200이 아니면 `requests.HTTPError`를 던진다. 404도 예외다. URL 변경 같은 Treasury 측 변경을 조용히 넘기지 않기 위해서다(이슈 #12에서 결정). 본문이 비어 있으면 `None`을 반환한다.
+- `current-month.xml`(당월) 요청 함수는 이슈 #12에서 제거했다. 증분 적재도 연도별 URL을 쓴다.
 - 2026-12에 구 `pages/xml?data=...&field_tdr_date_value=...` 엔드포인트가 폐기됐다(이슈 #10). 다시 쓰지 않는다.
 
 ### transform.py
@@ -33,7 +33,7 @@ Treasury가 제공하는 URL은 세 종류다.
 ### missing_data.py
 - `handle_missing_data(records)`의 입력은 **날짜 오름차순이어야** 한다. 순서가 맞지 않거나 날짜가 중복되면 `ValueError`가 난다. 입력 dict를 직접 수정한다.
 - 관측일 사이에 공백(주말, 휴장일)이 있으면 그 날짜마다 직전 관측값을 복사한 레코드를 만든다. 그래서 CSV는 달력상 모든 날짜를 갖는다.
-- 공백 채우기는 입력으로 받은 레코드 범위 안에서만 동작한다. 증분 적재는 당월 데이터만 넣기 때문에 월 경계의 휴장일과 전월 누락분은 채워지지 않는다(알려진 한계, 이슈 #10 코멘트).
+- 공백 채우기는 입력으로 받은 레코드 범위 안에서만 동작한다. 그래서 증분 적재는 전년도와 올해, 2개년 레코드를 함께 넣어 월·연도 경계의 휴장일이 채워지게 한다(이슈 #12).
 - 만기별로 데이터가 제공된 기간이 다르다(`MATURITY_AVAILABLE_FROM`, `MATURITY_UNAVAILABLE_PERIODS`, 예: 20Y는 1993-10부터, 30Y는 2002–2006 중단). 이 기간 밖에 있는 값은 None으로 바꾼다.
 - `RECORD_KEY_MAP`이 transform.py와 중복 정의되어 있다. 키를 바꿀 때는 두 곳을 모두 고친다.
 
@@ -45,6 +45,7 @@ Treasury가 제공하는 URL은 세 종류다.
 
 ### pipeline.py
 - `TODAY`는 America/New_York 시간대 기준이며, 모듈을 import할 때 한 번 계산된다.
+- `run_incremental_pipeline`은 `TODAY.year - 1`, `TODAY.year` 순서로 연도별 XML을 받아 레코드를 합친다. `handle_missing_data`가 날짜 오름차순 입력을 요구하므로 순서를 바꾸지 않는다.
 - `CURVE_PATH`와 `SPREAD_PATH`를 load_csv에서 이름으로 import해 쓴다. 그래서 테스트에서 경로를 바꿀 때는 두 모듈 모두 monkeypatch해야 한다.
 
 ### visualize.py / logger_config.py

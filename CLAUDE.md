@@ -41,7 +41,7 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
 ```
 
 - **초기 적재**(`run_initial_pipeline`): 1990년부터 현재까지 전체 데이터로 CSV를 새로 만든다. 평소에는 실행하지 않는다.
-- **증분 적재**(`run_incremental_pipeline`): 당월 데이터만 받아 기존 CSV에 날짜 기준으로 upsert한다. 매일 자동 실행된다.
+- **증분 적재**(`run_incremental_pipeline`): 전년도와 올해, 2개년 연도별 데이터를 받아 기존 CSV에 날짜 기준으로 upsert한다. 매일 자동 실행된다. 월·연도 경계 휴장일과 누락 영업일이 다음 실행에서 복구된다(이슈 #12).
 - **시각화**(`generate_visualizations`): CSV를 읽어 HTML 문자열을 만든다. 파일 저장은 `deploy.yaml`이 한다.
 
 ## 저장소 레이아웃
@@ -56,6 +56,7 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
   - `planning/`: 데이터 정책과 스택 결정
   - `test/`: e2e 시나리오
   - `retro/`: 회고
+  - `data_glossary.md`: 데이터 용어 사전(휴장일 = 공휴일 휴장일 + 주말 등). 용어를 새로 쓰거나 뜻이 바뀌면 함께 갱신한다.
   - 코드 동작을 바꾸면 해당 `docs/`도 갱신한다. 기존 설명은 수정·삭제하지 않고 `과거(~시점)` / `현재(시점~, 이슈 #N)` 소제목으로 나누어 현재 내용을 덧붙이고, 문서 상단에 수정일을 추가한다.
 
 ## 자동화 (`.github/workflows/`)
