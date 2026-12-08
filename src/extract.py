@@ -20,10 +20,6 @@ YIELD_CURVE_YEAR_URL = (
     "interest-rates/daily-treasury-rate-archives/"
     "par-yield-curve-rates-{year}.xml"
 )
-YIELD_CURVE_CURRENT_MONTH_URL = (
-    "https://home.treasury.gov/resource-center/data-chart-center/"
-    "interest-rates/current-month/par-yield-curve/xml/current-month.xml"
-)
 
 SUPPORTED_ARCHIVE_RANGES = (
     (1990, 1999),
@@ -57,26 +53,6 @@ def fetch_yield_curve_xml(year: int) -> bytes | None:
         raise requests.HTTPError(f"status={response.status_code}", response=response)
 
     # Extract에서는 entry 존재 유무와 상관없이 추출만 진행한다.
-    return response.content or None
-
-
-def fetch_current_month_yield_curve_xml() -> bytes | None:
-    """당월 Treasury 금리 XML을 요청한다.
-
-    Returns:
-        bytes: 응답 본문의 XML 데이터 원본(entry태그 존재 여부 미확인)
-        None: 데이터가 없는 경우
-    Raises:
-        requests.RequestException: HTTP 요청에 실패
-        requests.HTTPError: HTTP 응답 상태 코드가 200 OK가 아닌 모든 경우
-    """
-    response = _get_response(YIELD_CURVE_CURRENT_MONTH_URL)
-
-    logger.info("응답 완료: 당월 (상태 코드: %s)", response.status_code)
-
-    if response.status_code != 200:
-        raise requests.HTTPError(f"status={response.status_code}", response=response)
-
     return response.content or None
 
 
