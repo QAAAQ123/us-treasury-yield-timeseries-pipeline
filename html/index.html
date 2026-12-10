@@ -113,9 +113,42 @@
     }
 
     footer {
-      margin-top: 28px;
-      color: #94a3b8;
-      font-size: 0.8rem;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 0.85rem;
+      line-height: 1.7;
+    }
+
+    footer p {
+      margin: 0;
+    }
+
+    footer p + p {
+      margin-top: 4px;
+    }
+
+    footer small {
+      font-size: inherit;
+    }
+
+    footer a {
+      color: #334155;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: #cbd5e1;
+      text-underline-offset: 3px;
+    }
+
+    footer a:hover {
+      color: #182230;
+      text-decoration-color: currentColor;
+    }
+
+    footer a:focus-visible {
+      outline: 3px solid #64748b;
+      outline-offset: 3px;
     }
 
     @media (max-width: 560px) {
@@ -157,7 +190,19 @@
       </a>
     </nav>
 
-    <footer></footer>
+    <footer>
+      <p>
+        데이터 출처:
+        <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
+          target="_blank" rel="noopener noreferrer">U.S. Department of the Treasury</a>
+      </p>
+      <p>
+        <small>© 2026 Jaewon Kim · MIT License</small>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/QAAAQ123/us-treasury-yield-timeseries-pipeline"
+          target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
+      </p>
+    </footer>
   </main>
 </body>
 </html>
