@@ -57,43 +57,7 @@
 
 매일 수집·검증한 뒤, CSV가 바뀐 날만 대시보드를 다시 배포합니다.
 
-```mermaid
-flowchart LR
-    API["미 재무부<br/>국채 금리 API"]
-
-    subgraph collect["GitHub Actions · collect (매일 20:00 뉴욕)"]
-        direction LR
-        N1["① 수집<br/>2개년 XML 조회로<br/>누락 자동복구"]
-        N2["② 정제<br/>XML 변환<br/>휴장일·미발행 정제"]
-        N3["③ 검증<br/>날짜 누락·중복·정렬<br/>위반 시 중단"]
-        N4["④ 저장<br/>날짜 upsert<br/>CSV 변경 시만 커밋"]
-        N1 --> N2 --> N3 --> N4
-    end
-
-    INIT["초기 적재 (최초 1회)<br/>1990년~ 운영 시작일"]
-    CSV[("CSV 2개 · GitHub Repo<br/>금리 14종 · 스프레드 2종")]
-
-    subgraph deploy["GitHub Actions · deploy (CSV 커밋 시 collect가 호출)"]
-        N5["⑤ 시각화<br/>Plotly HTML 차트"]
-    end
-
-    N6["⑥ 대시보드<br/>GitHub Pages<br/>금리·스프레드 차트"]
-
-    FC["collect 실패 시<br/>저장·배포 중단 · 알림 메일"]
-    FD["deploy 실패 시<br/>배포 중단 · 기존 페이지 유지"]
-
-    N1 -- 요청 --> API
-    API -- XML --> N1
-    N4 --> CSV
-    INIT -.-> CSV
-    CSV --> N5 --> N6
-    collect -.-> FC
-    deploy -.-> FD
-
-    style FC stroke:#e00,stroke-dasharray:5 5
-    style FD stroke:#e00,stroke-dasharray:5 5
-    style INIT stroke-dasharray:5 5
-```
+![alt text](architecture.png)
 
 ### 1. 데이터 수집
 
