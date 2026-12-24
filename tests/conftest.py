@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from load_csv import CURVE_DTYPE_MAP
+from constants import CURVE_DTYPE_MAP
 
 
 @pytest.fixture

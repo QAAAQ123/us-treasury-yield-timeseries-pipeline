@@ -11,21 +11,22 @@ Treasury XML 원본 데이터를 수집하고 정제하여 CSV에 초기 및 증
 """
 
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from constants import CURVE_PATH, NY_TZ, SPREAD_DTYPES, SPREAD_PATH, YIELD_DTYPES
 from extract import fetch_yield_curve_archive_xml, fetch_yield_curve_xml
-from load_csv import CURVE_PATH, SPREAD_PATH, YIELD_DTYPES, initialize_csv, update_csv
+from load_csv import initialize_csv, update_csv
 from logger_config import logger
 from missing_data import handle_missing_data
 from transform import create_yield_curve_dataframe, parse_yield_curve_records
+from validate_records import validate_records
 from visualize import (
     create_curve_chart_html,
     create_spread_chart_html,
 )
 
-TODAY = datetime.now(ZoneInfo("America/New_York")).date()
+TODAY = datetime.now(NY_TZ).date()
 
 
 def run_initial_pipeline() -> None:
@@ -45,6 +46,7 @@ def run_initial_pipeline() -> None:
     initial_records = archive_curve_records + yearly_curve_records
     logger.info("초기 데이터 레코드 생성 완료: %s건", len(initial_records))
 
+    validate_records(initial_records)
     initial_records = handle_missing_data(initial_records)
 
     initial_dataframe = create_yield_curve_dataframe(initial_records)
@@ -72,6 +74,7 @@ def run_incremental_pipeline() -> None:
         return
     logger.info("신규 데이터 레코드 생성 완료: %s건", len(curve_records))
 
+    validate_records(curve_records)
     upsert_records = handle_missing_data(curve_records)
 
     upsert_dataframe = create_yield_curve_dataframe(upsert_records)
@@ -87,10 +90,7 @@ def generate_visualizations() -> tuple[str, str]:
     spread_df = pd.read_csv(
         SPREAD_PATH,
         parse_dates=["date"],
-        dtype={
-            "spread_10y_2y": "float64",
-            "spread_10y_3m": "float64",
-        },
+        dtype=SPREAD_DTYPES,
     )
     logger.info(
         "시각화용 DataFrame 생성 완료: Curve %s행, Spread %s행",

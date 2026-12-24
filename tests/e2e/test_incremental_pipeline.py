@@ -6,12 +6,7 @@ import pytest
 
 import load_csv
 import pipeline
-from load_csv import YIELD_DTYPES
-
-SPREAD_DTYPES = {
-    "spread_10y_2y": "float64",
-    "spread_10y_3m": "float64",
-}
+from constants import SPREAD_DTYPES, YIELD_DTYPES
 
 
 def _read_curve_csv(path):

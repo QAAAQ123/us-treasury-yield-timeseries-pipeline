@@ -3,7 +3,8 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from transform import RECORD_KEY_MAP, create_yield_curve_dataframe
+from constants import RECORD_KEY_MAP
+from transform import create_yield_curve_dataframe
 
 
 def test_all_maturity_records_return_all_maturity_columns():

@@ -3,7 +3,8 @@ from datetime import date
 
 import pytest
 
-from missing_data import RECORD_KEY_MAP, _apply_treasury_note_policy
+from constants import RECORD_KEY_MAP
+from missing_data import _apply_treasury_note_policy
 
 YIELD_KEYS = [v for v in RECORD_KEY_MAP.values() if v.startswith("yield_")]
 

@@ -11,6 +11,7 @@ dependencies = [
     "requests",
     "plotly",
     "jupyterlab",
+    "pandas-market-calendars",
 ]
 
 [project.optional-dependencies]
@@ -32,7 +33,3 @@ markers = [
 line-length = 88
 target-version = "py311"
 exclude = ["*.ipynb", "notebooks/", "*.md"]
-
-[tool.setuptools]
-py-modules = ["logger_config", "extract", "transform", "missing_data", "visualize", "load_csv", "pipeline"]
-package-dir = {"" = "src"}

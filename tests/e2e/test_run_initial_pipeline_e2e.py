@@ -5,7 +5,7 @@ from pandas.api.types import is_datetime64_any_dtype, is_numeric_dtype
 
 import load_csv
 import pipeline
-from load_csv import YIELD_DTYPES
+from constants import YIELD_DTYPES
 
 
 @pytest.mark.e2e

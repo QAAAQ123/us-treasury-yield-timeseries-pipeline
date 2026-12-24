@@ -2,8 +2,9 @@ import pandas as pd
 import pytest
 
 import load_csv
+from constants import CURVE_DTYPE_MAP
 from extract import fetch_yield_curve_xml
-from load_csv import CURVE_DTYPE_MAP, initialize_csv, update_csv
+from load_csv import initialize_csv, update_csv
 from transform import create_yield_curve_dataframe, parse_yield_curve_records
 
 

@@ -1,38 +1,11 @@
 """정제된 yield curve DataFrame을 CSV로 최초 적재 / 증분 적재한다."""
 
 from datetime import datetime
-from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from constants import CURVE_DTYPE_MAP, CURVE_PATH, NY_TZ, SPREAD_PATH, YIELD_DTYPES
 from logger_config import logger
-
-CURVE_DTYPE_MAP = {
-    "date": "datetime64[ns]",
-    "yield_1m": "float64",
-    "yield_1_5m": "float64",
-    "yield_2m": "float64",
-    "yield_3m": "float64",
-    "yield_4m": "float64",
-    "yield_6m": "float64",
-    "yield_1y": "float64",
-    "yield_2y": "float64",
-    "yield_3y": "float64",
-    "yield_5y": "float64",
-    "yield_7y": "float64",
-    "yield_10y": "float64",
-    "yield_20y": "float64",
-    "yield_30y": "float64",
-}
-
-YIELD_DTYPES = {
-    field: dtype for field, dtype in CURVE_DTYPE_MAP.items() if field != "date"
-}
-
-MART_DIR = Path(__file__).resolve().parents[1] / "data" / "mart"
-CURVE_PATH = MART_DIR / "yield_curve" / "yield_curve.csv"
-SPREAD_PATH = MART_DIR / "yield_spread" / "yield_spread.csv"
 
 
 def initialize_csv(curve_df: pd.DataFrame) -> None:
@@ -67,11 +40,7 @@ def update_csv(new_curve_df: pd.DataFrame) -> None:
     merged_curve_df, added_dates, changed_yields = _merge(old_curve_df, new_curve_df)
 
     if added_dates.empty and changed_yields.empty:
-        day_type = (
-            "주말"
-            if datetime.now(ZoneInfo("America/New_York")).date().weekday() >= 5
-            else "주중"
-        )
+        day_type = "주말" if datetime.now(NY_TZ).date().weekday() >= 5 else "주중"
         logger.info("신규 데이터 없음. CSV 업데이트 건너뜀: %s", day_type)
         return
 

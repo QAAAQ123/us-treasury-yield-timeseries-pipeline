@@ -1,11 +1,13 @@
+import logging
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 import pytest
 import requests
 
 import pipeline
+import validate_records
 from extract import YIELD_CURVE_YEAR_URL
 
 TODAY = date(2026, 1, 5)
@@ -94,3 +96,82 @@ def test_error_status_raises_httperror(status_code, update_csv, requests_mock):
         pipeline.run_incremental_pipeline()
 
     update_csv.assert_not_called()
+
+
+def test_validation_runs_before_missing_data_handling(update_csv, requests_mock):
+    """수집 검증이 결측을 채우기 전에 원본 레코드로 실행된다"""
+    requests_mock.get(PREV_YEAR_URL, content=_xml(("2025-12-31", "4.17")))
+    requests_mock.get(CURRENT_YEAR_URL, content=_xml(("2026-01-02", "4.19")))
+    calls = Mock()
+
+    with (
+        patch.object(
+            pipeline, "validate_records", wraps=pipeline.validate_records
+        ) as validate,
+        patch.object(
+            pipeline, "handle_missing_data", wraps=pipeline.handle_missing_data
+        ) as fill,
+    ):
+        calls.attach_mock(validate, "validate")
+        calls.attach_mock(fill, "fill")
+        pipeline.run_incremental_pipeline()
+
+    assert [name for name, *_ in calls.mock_calls] == ["validate", "fill"]
+    validated_dates = [r["date"] for r in validate.call_args.args[0]]
+    assert validated_dates == [date(2025, 12, 31), date(2026, 1, 2)]
+
+
+def test_missing_business_day_logs_warning_and_loads(update_csv, requests_mock, caplog):
+    """영업일이 빠져도 경고만 남기고 CSV 적재는 계속한다"""
+    requests_mock.get(PREV_YEAR_URL, content=_xml(("2025-12-31", "4.17")))
+    requests_mock.get(
+        CURRENT_YEAR_URL, content=_xml(("2026-01-02", "4.19"), ("2026-01-07", "4.20"))
+    )
+
+    with caplog.at_level(logging.WARNING):
+        pipeline.run_incremental_pipeline()
+
+    assert "2026-01-05" in caplog.text
+    assert "2026-01-06" in caplog.text
+    update_csv.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "current_year_observations",
+    [
+        (("2026-01-02", "4.19"), ("2026-01-02", "4.20")),
+        (("2026-01-05", "4.19"), ("2026-01-02", "4.20")),
+    ],
+)
+def test_invalid_dates_stop_before_update_csv(
+    current_year_observations, update_csv, requests_mock
+):
+    """날짜가 중복되거나 역순이면 결측 처리 전에 중단하고 CSV를 바꾸지 않는다"""
+    requests_mock.get(PREV_YEAR_URL, content=_xml(("2025-12-31", "4.17")))
+    requests_mock.get(CURRENT_YEAR_URL, content=_xml(*current_year_observations))
+
+    with (
+        patch.object(pipeline, "handle_missing_data") as fill,
+        pytest.raises(ValueError),
+    ):
+        pipeline.run_incremental_pipeline()
+
+    fill.assert_not_called()
+    update_csv.assert_not_called()
+
+
+def test_calendar_unavailable_logs_warning_and_loads(update_csv, requests_mock, caplog):
+    """달력을 쓸 수 없어도 경고만 남기고 CSV 적재는 계속한다"""
+    requests_mock.get(PREV_YEAR_URL, content=_xml(("2025-12-31", "4.17")))
+    requests_mock.get(CURRENT_YEAR_URL, content=_xml(("2026-01-02", "4.19")))
+
+    with (
+        patch.object(
+            validate_records.mcal, "get_calendar", side_effect=RuntimeError("down")
+        ),
+        caplog.at_level(logging.WARNING),
+    ):
+        pipeline.run_incremental_pipeline()
+
+    assert "영업일 검사를 건너뜁니다" in caplog.text
+    update_csv.assert_called_once()

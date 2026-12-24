@@ -2,7 +2,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from missing_data import RECORD_KEY_MAP, handle_missing_data
+from constants import RECORD_KEY_MAP
+from missing_data import handle_missing_data
 
 """
 test_empty_records_returns_empty_list: []를 넣으면 []가 나온다.

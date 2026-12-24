@@ -6,8 +6,9 @@ from datetime import date, timedelta
 
 import pytest
 
+from constants import RECORD_KEY_MAP
 from extract import fetch_yield_curve_archive_xml, fetch_yield_curve_xml
-from missing_data import RECORD_KEY_MAP, handle_missing_data
+from missing_data import handle_missing_data
 from transform import parse_yield_curve_records
 
 YIELD_KEYS = [value for value in RECORD_KEY_MAP.values() if value.startswith("yield_")]
