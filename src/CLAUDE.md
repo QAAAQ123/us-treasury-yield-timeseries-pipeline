@@ -1,6 +1,6 @@
 # src/
 
-파이프라인 모듈이 있는 디렉터리다. 패키지(`__init__.py`)가 아니다. `pyproject.toml`의 `[tool.setuptools] py-modules`에 모듈 이름을 하나씩 등록하고, 서로 `from extract import ...`처럼 평면으로 import한다. **새 모듈을 추가하면 `py-modules`에도 반드시 추가해야 한다.** 빠뜨리면 설치 환경(CI, Actions)에서 import가 실패한다.
+파이프라인 모듈이 있는 디렉터리다. 패키지(`__init__.py`)가 아니다. 서로 `from extract import ...`처럼 평면으로 import한다. `pyproject.toml`에 모듈 목록을 두지 않고, setuptools가 `src/*.py`를 모두 모듈로 자동 등록한다(src 레이아웃 자동 탐색). 그래서 `src/`에 둔 `.py`는 연습용이라도 설치 대상이 되고, `__init__.py`가 있는 폴더를 만들면 패키지로 함께 잡힌다.
 
 ## 데이터 흐름과 타입 계약
 
