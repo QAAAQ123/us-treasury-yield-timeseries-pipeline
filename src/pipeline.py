@@ -20,6 +20,7 @@ from load_csv import initialize_csv, update_csv
 from logger_config import logger
 from missing_data import handle_missing_data
 from transform import create_yield_curve_dataframe, parse_yield_curve_records
+from validate_records import validate_records
 from visualize import (
     create_curve_chart_html,
     create_spread_chart_html,
@@ -72,6 +73,7 @@ def run_incremental_pipeline() -> None:
         return
     logger.info("신규 데이터 레코드 생성 완료: %s건", len(curve_records))
 
+    validate_records(curve_records)
     upsert_records = handle_missing_data(curve_records)
 
     upsert_dataframe = create_yield_curve_dataframe(upsert_records)
