@@ -2,6 +2,7 @@
 
 최초 작성일: 2026-12-08
 1차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
+2차 수정일: 2026-12-24/공용 상수를 `src/constants.py`로 통합
 
 이 프로젝트의 코드, 문서, 이슈에서 특수한 뜻으로 쓰는 데이터 용어만 정리한다. 일반적인 금융·데이터 엔지니어링 용어는 넣지 않는다. 용어의 근거가 되는 상세 문서나 코드는 각 항목에 적어 둔다.
 
@@ -31,7 +32,7 @@
 | 용어 | 정의 | 코드·문서 |
 |---|---|---|
 | 레코드 | 하루치 데이터를 담은 `dict`. `date`(`date`)와 만기별 금리(`float` 또는 `None`)로 이루어진다 | `src/CLAUDE.md` 데이터 계약 |
-| 필드명 매핑 | XML 원본 필드를 프로젝트 필드로 바꾸는 규칙. `NEW_DATE` → `date`, `BC_10YEAR` → `yield_10y` 등 | `RECORD_KEY_MAP` (transform.py, missing_data.py 중복 정의) |
+| 필드명 매핑 | XML 원본 필드를 프로젝트 필드로 바꾸는 규칙. `NEW_DATE` → `date`, `BC_10YEAR` → `yield_10y` 등 | `RECORD_KEY_MAP` (과거(~2026-12-24): transform.py, missing_data.py 중복 정의 / 현재(2026-12-24~): constants.py의 `MATURITIES`에서 생성) |
 | 정상 결측 | 오류가 아닌 결측. 휴장일의 달력 공백과 만기별 제공 기간 밖의 값이 해당한다 | `docs/planning/initial_data_policy.md` 1장 |
 
 ## 4. 수집과 적재

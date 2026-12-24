@@ -17,6 +17,11 @@ visualize      → str                                   (Plotly HTML)
 
 ## 모듈별 참고
 
+### constants.py
+- 두 모듈 이상에서 쓰는 상수를 모은다. 한 모듈에서만 쓰는 상수(URL, `MATURITY_AVAILABLE_FROM`, `VISIBLE_CURVE` 등)는 그 모듈에 둔다.
+- 만기는 `MATURITIES`(XML 필드, 열 이름, 차트 라벨)에만 정의한다. `RECORD_KEY_MAP`, `YIELD_DTYPES`, `CURVE_DTYPE_MAP`, `CURVE_LABELS`는 여기서 만든다. 만기를 추가·변경할 때는 `MATURITIES`만 고친다.
+- 그 외: `SPREAD_LABELS`, `SPREAD_DTYPES`, `NY_TZ`, `CURVE_PATH`, `SPREAD_PATH`
+
 ### extract.py
 파이프라인이 쓰는 Treasury URL은 두 종류다.
 - `fetch_yield_curve_archive_xml(start, end)`: 1990–2023 정적 아카이브. `SUPPORTED_ARCHIVE_RANGES`에 있는 구간만 허용한다.
@@ -35,10 +40,9 @@ visualize      → str                                   (Plotly HTML)
 - 관측일 사이에 공백(주말, 휴장일)이 있으면 그 날짜마다 직전 관측값을 복사한 레코드를 만든다. 그래서 CSV는 달력상 모든 날짜를 갖는다.
 - 공백 채우기는 입력으로 받은 레코드 범위 안에서만 동작한다. 그래서 증분 적재는 전년도와 올해, 2개년 레코드를 함께 넣어 월·연도 경계의 휴장일이 채워지게 한다(이슈 #12).
 - 만기별로 데이터가 제공된 기간이 다르다(`MATURITY_AVAILABLE_FROM`, `MATURITY_UNAVAILABLE_PERIODS`, 예: 20Y는 1993-10부터, 30Y는 2002–2006 중단). 이 기간 밖에 있는 값은 None으로 바꾼다.
-- `RECORD_KEY_MAP`이 transform.py와 중복 정의되어 있다. 키를 바꿀 때는 두 곳을 모두 고친다.
 
 ### load_csv.py
-- 스키마 기준은 `CURVE_DTYPE_MAP`이고, 날짜를 뺀 금리 열은 `YIELD_DTYPES`다. 경로 상수는 `CURVE_PATH`와 `SPREAD_PATH`다.
+- 스키마 기준은 `CURVE_DTYPE_MAP`이고, 날짜를 뺀 금리 열은 `YIELD_DTYPES`다. 경로 상수는 `CURVE_PATH`와 `SPREAD_PATH`다. 모두 `constants.py`에서 import한다.
 - `initialize_csv`: 정렬 → `_validate` → `_save` 순서로 동작한다.
 - `update_csv`: 신규 데이터를 검증한 뒤 기존 CSV와 `_merge`한다. 날짜가 겹치면 신규 값이 우선한다. 이어서 정렬하고 다시 검증한 뒤 `_save`한다.
 - `_save`는 Curve를 저장할 때마다 `_to_spread`로 Spread를 다시 계산해 함께 덮어쓴다. 따라서 두 CSV의 날짜 열은 항상 같다.
@@ -46,7 +50,7 @@ visualize      → str                                   (Plotly HTML)
 ### pipeline.py
 - `TODAY`는 America/New_York 시간대 기준이며, 모듈을 import할 때 한 번 계산된다.
 - `run_incremental_pipeline`은 `TODAY.year - 1`, `TODAY.year` 순서로 연도별 XML을 받아 레코드를 합친다. `handle_missing_data`가 날짜 오름차순 입력을 요구하므로 순서를 바꾸지 않는다.
-- `CURVE_PATH`와 `SPREAD_PATH`를 load_csv에서 이름으로 import해 쓴다. 그래서 테스트에서 경로를 바꿀 때는 두 모듈 모두 monkeypatch해야 한다.
+- `CURVE_PATH`와 `SPREAD_PATH`를 constants에서 이름으로 import해 쓴다(load_csv도 같다). 그래서 테스트에서 경로를 바꿀 때는 두 모듈 모두 monkeypatch해야 한다.
 
 ### visualize.py / logger_config.py
 - visualize는 DataFrame을 받아 HTML 문자열만 반환한다. Curve 차트는 처음에 3M, 2Y, 10Y만 표시한다(`VISIBLE_CURVE`).

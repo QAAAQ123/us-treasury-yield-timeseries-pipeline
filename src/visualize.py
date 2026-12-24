@@ -7,31 +7,8 @@
 import pandas as pd
 import plotly.express as px
 
+from constants import CURVE_LABELS, SPREAD_LABELS
 from logger_config import logger
-
-CURVE_LABELS = {
-    "date": "Date",
-    "yield_1m": "1M",
-    "yield_1_5m": "1.5M",
-    "yield_2m": "2M",
-    "yield_3m": "3M",
-    "yield_4m": "4M",
-    "yield_6m": "6M",
-    "yield_1y": "1Y",
-    "yield_2y": "2Y",
-    "yield_3y": "3Y",
-    "yield_5y": "5Y",
-    "yield_7y": "7Y",
-    "yield_10y": "10Y",
-    "yield_20y": "20Y",
-    "yield_30y": "30Y",
-}
-
-SPREAD_LABELS = {
-    "date": "Date",
-    "spread_10y_2y": "T10Y2Y",
-    "spread_10y_3m": "T10Y3M",
-}
 
 VISIBLE_CURVE = ["3M", "2Y", "10Y"]
 
