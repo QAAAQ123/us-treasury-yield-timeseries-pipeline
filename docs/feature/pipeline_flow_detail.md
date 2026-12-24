@@ -4,6 +4,7 @@
 2차 수정일: 2026-11-17/코드 기준 동기화
 3차 수정일: 2026-12-03/Treasury XML URL 변경 반영(이슈 #10)
 4차 수정일: 2026-12-08/증분 적재 2개년 연도별 조회로 변경(이슈 #12)
+5차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
 
 > TimeZone은 미국 동부 시간(New York)을 기준으로 한다.
 > 업데이트 시간 정책은 [Policy Issues/Treasury Yield Curve Methodology](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology)에서 확인할 수 있다.
@@ -41,6 +42,8 @@
 ### Workflow 실행 정책
 - Workflow 파일: `.github/workflows/collect.yaml`(수집), `.github/workflows/deploy.yaml`(배포)
 - collect 실행 주기: 매일 1회, 미국 동부 시간(New York) 20:00
+  - 과거(~2026-12-23): 매일 1회, 미국 동부 시간(New York) 20:00
+  - 현재(2026-12-24~, 이슈 #15): 매주 토요일 1회, 미국 동부 시간(New York) 20:00
 - 시간대: America/New_York
 - 수동 실행 지원: 두 workflow 모두 workflow_dispatch
 - 초기 데이터:

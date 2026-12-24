@@ -56,7 +56,7 @@ def run_initial_pipeline() -> None:
 def run_incremental_pipeline() -> None:
     """전년도와 올해 데이터를 수집하여 CSV를 증분 적재한다.
 
-    매일 2개년을 다시 받아 월·연도 경계의 휴장일 레코드를 채우고,
+    실행할 때마다 2개년을 다시 받아 월·연도 경계의 휴장일 레코드를 채우고,
     장애나 공개 지연으로 빠진 영업일을 다음 실행에서 복구한다(이슈 #12).
     """
     curve_records: list[dict[str, date | str | None]] = []

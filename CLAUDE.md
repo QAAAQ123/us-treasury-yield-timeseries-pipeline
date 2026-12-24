@@ -41,14 +41,14 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
 ```
 
 - **초기 적재**(`run_initial_pipeline`): 1990년부터 현재까지 전체 데이터로 CSV를 새로 만든다. 평소에는 실행하지 않는다.
-- **증분 적재**(`run_incremental_pipeline`): 전년도와 올해, 2개년 연도별 데이터를 받아 기존 CSV에 날짜 기준으로 upsert한다. 매일 자동 실행된다. 월·연도 경계 휴장일과 누락 영업일이 다음 실행에서 복구된다(이슈 #12).
+- **증분 적재**(`run_incremental_pipeline`): 전년도와 올해, 2개년 연도별 데이터를 받아 기존 CSV에 날짜 기준으로 upsert한다. 매주 토요일 자동 실행된다(이슈 #15). 월·연도 경계 휴장일과 누락 영업일이 다음 실행에서 복구된다(이슈 #12).
 - **시각화**(`generate_visualizations`): CSV를 읽어 HTML 문자열을 만든다. 파일 저장은 `deploy.yaml`이 한다.
 
 ## 저장소 레이아웃
 
 - `src/`: 파이프라인 코드. 패키지가 아니라 평면 모듈이다(`from extract import ...`).
 - `tests/`: `unit/`, `integration/`, `e2e/`
-- `data/mart/yield_curve/yield_curve.csv`, `data/mart/yield_spread/yield_spread.csv`: 실제 운영 데이터다. collect 봇이 매일 커밋하므로 직접 수정하지 않는다. 로컬에서 파이프라인을 실행하면 이 파일이 바뀌니 주의한다.
+- `data/mart/yield_curve/yield_curve.csv`, `data/mart/yield_spread/yield_spread.csv`: 실제 운영 데이터다. collect 봇이 매주 커밋하므로 직접 수정하지 않는다. 로컬에서 파이프라인을 실행하면 이 파일이 바뀌니 주의한다.
 - `html/index.html`: Pages 대시보드. `yield_curve.html`과 `yield_spread.html`은 deploy 워크플로가 실행 중에 생성하는 파일이라 저장소에는 없다.
 - `notebooks/`: XML 파싱, 결측 정책, 시각화 탐색용 노트북. ruff 대상이 아니다.
 - `docs/`
@@ -62,7 +62,7 @@ Treasury XML ─▶ src/ (extract → transform → missing_data → load_csv) �
 ## 자동화 (`.github/workflows/`)
 
 - `collect.yaml`
-  - 매일 NY 20:00에 증분 적재를 실행한다.
+  - 매주 토요일 NY 20:00에 증분 적재를 실행한다.
   - `data/`가 바뀌면 봇이 `data: update Treasury yield data`로 커밋한다.
   - 그다음 `deploy.yaml`을 직접 실행한다. `GITHUB_TOKEN`으로 push한 커밋은 다른 워크플로를 트리거하지 않기 때문이다.
 - `deploy.yaml`: 수동 실행 전용이다. HTML을 생성하고 검증한 뒤 Pages에 배포한다.
