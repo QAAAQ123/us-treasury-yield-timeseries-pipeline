@@ -46,6 +46,7 @@ def run_initial_pipeline() -> None:
     initial_records = archive_curve_records + yearly_curve_records
     logger.info("초기 데이터 레코드 생성 완료: %s건", len(initial_records))
 
+    validate_records(initial_records)
     initial_records = handle_missing_data(initial_records)
 
     initial_dataframe = create_yield_curve_dataframe(initial_records)
