@@ -1,6 +1,7 @@
 # 데이터 용어 사전
 
 최초 작성일: 2026-12-08
+1차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
 
 이 프로젝트의 코드, 문서, 이슈에서 특수한 뜻으로 쓰는 데이터 용어만 정리한다. 일반적인 금융·데이터 엔지니어링 용어는 넣지 않는다. 용어의 근거가 되는 상세 문서나 코드는 각 항목에 적어 둔다.
 
@@ -41,5 +42,5 @@
 | 연도별 XML | `par-yield-curve-rates-{year}.xml`. 2024년부터 올해까지 제공하며, 올해 파일에는 당월 데이터까지 들어 있다 | `fetch_yield_curve_xml` |
 | 당월 XML | `current-month.xml`. 이슈 #12 이후 사용하지 않으며 요청 함수도 제거했다 | `docs/feature/extract_data.md` 8장 |
 | 초기 적재 | 아카이브 XML과 연도별 XML로 전체 기간 CSV를 새로 만드는 작업. 평소에는 실행하지 않는다 | `run_initial_pipeline` |
-| 증분 적재 | 전년도와 올해의 연도별 XML을 받아 기존 CSV에 upsert하는 작업. collect 워크플로가 매일 실행한다 | `run_incremental_pipeline` |
+| 증분 적재 | 전년도와 올해의 연도별 XML을 받아 기존 CSV에 upsert하는 작업. collect 워크플로가 매주 토요일 실행한다(이슈 #15 이전에는 매일) | `run_incremental_pipeline` |
 

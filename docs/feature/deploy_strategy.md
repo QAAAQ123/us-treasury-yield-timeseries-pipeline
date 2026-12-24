@@ -1,6 +1,7 @@
 # GitHub Actions을 통한 HTML 배포 전략
 최초 작성일: 2026-11-16
 1차 수정일: 2026-11-17/코드 기준 동기화
+2차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
 
 ## 1. workflows 구성
 - workflow 간 artifact 전달은 사용하지 않음(Pages 배포용 `actions/upload-pages-artifact`만 사용)
@@ -12,6 +13,8 @@
   - main 브랜치에서만 실행
   - America/New_York 시간으로 20시에 실행(`cron: "0 20 * * *"`, `timezone: "America/New_York"`)
   - 매일 실행
+    - 과거(~2026-12-23): 매일 실행(`cron: "0 20 * * *"`)
+    - 현재(2026-12-24~, 이슈 #15): 매주 토요일 실행(`cron: "0 20 * * 6"`, `timezone: "America/New_York"`). 뉴욕 기준 토·일에는 새 데이터가 나오지 않아 실패해도 대응할 시간이 있다.
   - 수동 실행 가능(`workflow_dispatch`)
   - jobs.collect.if를 main 브랜치 조건으로 작성(main이 아닌 다른 브랜치에서 수동 실행하는 실수 방지)
   - 권한: `contents: write`(CSV 커밋), `actions: write`(deploy workflow 실행)

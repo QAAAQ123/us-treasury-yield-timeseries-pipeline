@@ -2,8 +2,8 @@ name: Collect Treasury Data
 
 on:
   schedule:
-    # Every day at 20:00 New York time (EST / EDT)
-    - cron: "0 20 * * *"
+    # Every Saturday at 20:00 New York time (EST / EDT)
+    - cron: "0 20 * * 6"
       timezone: "America/New_York"
 
   workflow_dispatch:
