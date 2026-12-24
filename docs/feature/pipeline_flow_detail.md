@@ -5,6 +5,7 @@
 3차 수정일: 2026-12-03/Treasury XML URL 변경 반영(이슈 #10)
 4차 수정일: 2026-12-08/증분 적재 2개년 연도별 조회로 변경(이슈 #12)
 5차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
+6차 수정일: 2026-12-24/증분 적재에 수집 검증 단계 추가(이슈 #16)
 
 > TimeZone은 미국 동부 시간(New York)을 기준으로 한다.
 > 업데이트 시간 정책은 [Policy Issues/Treasury Yield Curve Methodology](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology)에서 확인할 수 있다.
@@ -28,6 +29,10 @@
      - 어느 한 연도라도 404 등으로 요청이 실패하면 `requests.HTTPError`로 실패(1월 초 올해 파일이 없을 때 포함)
 2. 수집한 데이터를 파싱후 record(`list[dict]`)로 변환: parse_yield_curve_records
    - 수집한 record가 없으면 이후 단계를 실행하지 않고 종료
+   - 현재(2026-12-24~, 이슈 #16): 결측 처리 전에 수집 검증 실행: validate_records
+     - date 누락, 날짜 중복·순서 위반이면 `ValueError`로 중단(CSV 변경 없음)
+     - SIFMA 영업일 누락, 달력 사용 불가는 경고만 남기고 계속
+     - 저장 직전 검증(`load_csv._validate`)과의 역할 구분은 `data_csv_loading_strategy.md` 5장 참고
 3. 결측 데이터 처리 및 데이터 정책 적용: handle_missing_data
 4. 데이터 처리를 마친 records를 DataFrame으로 변환: create_yield_curve_dataframe
 5. Yield Curve, Yield Spread CSV 업데이트(Upsert): update_csv
