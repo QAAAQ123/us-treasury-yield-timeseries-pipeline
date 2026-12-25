@@ -30,8 +30,8 @@ def validate_csv() -> None:
     """저장된 Curve·Spread CSV를 검증하고 두 파일의 문제를 모아 알린다.
 
     Raises:
-        ValueError: 한 파일이라도 문제가 있는 경우. 파일마다 처음 발견한 문제를
-            한 줄씩 담는다.
+        ValueError: 한 파일이라도 문제가 있는 경우. 발견한 문제를 한 줄에 하나씩
+            파일 이름과 함께 담는다.
     """
     today = datetime.now(NY_TZ).date()
     targets = (
@@ -41,10 +41,8 @@ def validate_csv() -> None:
 
     problems = []
     for path, columns, dtypes in targets:
-        try:
-            _validate_file(path, columns, dtypes, today)
-        except (ValueError, FileNotFoundError) as error:
-            problems.append(f"{path.name}: {error}")
+        for problem in _find_problems(path, columns, dtypes, today):
+            problems.append(f"{path.name}: {problem}")
 
     if problems:
         raise ValueError("\n".join(problems))
@@ -52,25 +50,49 @@ def validate_csv() -> None:
     logger.info("저장된 CSV 검증 완료")
 
 
-def _validate_file(
+def _find_problems(
     path: Path, columns: Iterable[str], dtypes: dict[str, str], today: date
-) -> None:
-    """CSV 파일 하나를 읽어 모든 검사를 차례로 실행한다.
+) -> list[str]:
+    """CSV 파일 하나를 검사해 발견한 문제를 모두 모은다.
 
     Args:
         path: 검증할 CSV 경로.
         columns: 있어야 하는 컬럼 이름.
         dtypes: 금리 컬럼의 dtype.
         today: 검증하는 날(뉴욕 기준).
-    Raises:
-        ValueError: 검사 중 하나라도 실패한 경우.
-        FileNotFoundError: 파일이 없는 경우.
+    Returns:
+        발견한 문제 목록. 정상이면 빈 목록.
+    Notes:
+        파일을 읽지 못하면 나머지 검사를 하지 않는다. 날짜가 잘못되면 첫 날짜와
+        마지막 날짜를 믿을 수 없으므로 달력 공백과 갱신 여부는 검사하지 않는다.
     """
-    df = _read_csv(path, dtypes)
-    _check_columns(df, columns)
-    _check_dates(df)
-    _check_date_gaps(df)
-    _check_freshness(df, today)
+    try:
+        df = _read_csv(path, dtypes)
+    except (ValueError, FileNotFoundError) as error:
+        return [str(error)]
+
+    problems = []
+    try:
+        _check_columns(df, columns)
+    except ValueError as error:
+        problems.append(str(error))
+
+    try:
+        _check_dates(df)
+    except ValueError as error:
+        return [*problems, str(error)]
+
+    try:
+        _check_date_gaps(df)
+    except ValueError as error:
+        problems.append(str(error))
+
+    try:
+        _check_freshness(df, today)
+    except ValueError as error:
+        problems.append(str(error))
+
+    return problems
 
 
 def _read_csv(path: Path, dtypes: dict[str, str]) -> pd.DataFrame:
@@ -114,16 +136,22 @@ def _check_dates(df: pd.DataFrame) -> None:
     Args:
         df: 검사할 DataFrame.
     Raises:
-        ValueError: 날짜가 비었거나, 중복되었거나, 오름차순이 아닌 경우.
+        ValueError: 날짜가 비었거나, 중복되었거나, 오름차순이 아닌 경우. 겹치면
+            모두 담는다.
     """
-    dates = df["date"]
-    if dates.isna().any():
-        raise ValueError(f"날짜가 비어 있는 행이 {dates.isna().sum()}건 있습니다.")
+    problems = []
+    if missing_count := df["date"].isna().sum():
+        problems.append(f"날짜가 비어 있는 행이 {missing_count}건 있습니다.")
+
+    dates = df["date"].dropna()
     if dates.duplicated().any():
         duplicated = dates[dates.duplicated()].unique()
-        raise ValueError(f"날짜가 중복되었습니다: {_format_dates(duplicated)}")
+        problems.append(f"날짜가 중복되었습니다: {_format_dates(duplicated)}")
     if not dates.is_monotonic_increasing:
-        raise ValueError("날짜가 오름차순이 아닙니다.")
+        problems.append("날짜가 오름차순이 아닙니다.")
+
+    if problems:
+        raise ValueError(" ".join(problems))
 
 
 def _check_date_gaps(df: pd.DataFrame) -> None:
