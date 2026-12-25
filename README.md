@@ -17,7 +17,7 @@
 | 자동 수집 시작 | 2026-11-18 (GitHub Actions 봇 데이터 커밋 12회) |
 | 적재 데이터 | 1990-01-02 ~ 2026-12-08, 13,490일 |
 | 실행 주기 | 매주 토요일 뉴욕 시간 20:00 수집 → 변경 시 커밋 → 배포 |
-| 검증 | PR마다 lint·unit·integration 테스트, 매주 수요일 E2E 테스트(실제 Treasury 서버 호출) |
+| 검증 | PR마다 lint·unit·integration 테스트, 매주 수요일 E2E 테스트(실제 Treasury 서버 호출), 매주 일요일 저장된 CSV 검증 |
 
 ## 주요 기능
 
@@ -83,6 +83,7 @@ GitHub Actions를 이용해 데이터 수집과 배포를 자동화하고, GitHu
 
 - Collect: 매주 토요일 뉴욕 시간 20시에 증분 데이터를 수집하여 CSV가 변경되면 커밋하고 Deploy를 실행합니다.
 - Deploy: CSV를 바탕으로 Plotly HTML을 생성하여 GitHub Pages에 배포합니다.
+- Validate: 매주 일요일 뉴욕 시간 22시에 저장된 CSV를 검증하고, 문제가 있으면 GitHub Issue로 알립니다.
 - CI / E2E: Pull Request에서 lint, unit·integration 테스트를 실행하고, E2E 테스트는 매주 수요일에 실행합니다.
 
 ## 트러블슈팅

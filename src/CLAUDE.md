@@ -5,6 +5,7 @@
 - `validate_records.py`: 결측 처리 전 수집 검증(날짜 오류는 중단, 영업일 누락은 경고)
 - `missing_data.py`: 휴장일 레코드 생성, 만기별 제공 기간 밖 값을 None 처리
 - `load_csv.py`: 저장 전 검증, CSV 최초 적재·증분 upsert, 스프레드 계산
+- `validate_csv.py`: 저장된 CSV 검증(수집과 분리, 읽기만 함)
 - `visualize.py`: Plotly 차트 HTML 생성
 - `pipeline.py`: 초기 적재, 증분 적재, 시각화 실행
 - `constants.py`: 여러 모듈이 함께 쓰는 상수

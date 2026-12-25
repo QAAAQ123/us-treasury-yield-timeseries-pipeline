@@ -2,6 +2,7 @@
 최초 작성일: 2026-11-16
 1차 수정일: 2026-11-17/코드 기준 동기화
 2차 수정일: 2026-12-24/수집 주기를 매주 토요일로 변경(이슈 #15)
+3차 수정일: 2026-12-25/저장된 CSV 검증 워크플로 추가(이슈 #17)
 
 ## 1. workflows 구성
 - workflow 간 artifact 전달은 사용하지 않음(Pages 배포용 `actions/upload-pages-artifact`만 사용)
@@ -39,3 +40,17 @@
   2. 반환된 HTML의 유효성 확인: 문자열이 비어 있지 않고 `<html`, `plotly`를 포함
   3. `html/yield_curve.html`, `html/yield_spread.html`로 저장
   4. 저장소에 커밋된 `html/index.html`과 함께 `html/` 디렉터리를 GitHub Pages에 배포
+### 3. 저장된 CSV 검증(validate_csv.yaml, 2026-12-25~, 이슈 #17)
+- 책임: 저장된 CSV를 검증하고 문제가 있으면 GitHub Issue로 알림(CSV는 수정하지 않음)
+- 조건
+  - 매주 일요일 실행(`cron: "0 22 * * 0"`, `timezone: "America/New_York"`). 예약 실행이 늦어져도 수집 전의 CSV를 검사하지 않도록 토요일 수집과 26시간 간격을 둔다.
+  - main 브랜치에서만 실행
+  - 수동 실행 가능(`workflow_dispatch`)
+  - jobs.validate.if를 main 브랜치 조건으로 작성(main이 아닌 다른 브랜치에서 수동 실행하는 실수 방지)
+  - 권한: `contents: read`, `issues: write`(이슈 생성·댓글)
+- 순서
+  1. validate_csv 모듈의 validate_csv 실행
+  2. 실패하면 `csv-validation` 라벨이 붙은 열린 이슈를 검색(라벨이 없으면 만든다)
+     - 있으면 댓글 추가, 없으면 이슈 생성. 본문은 검증 출력과 실행 로그 링크
+     - 제목이 바뀌어도 찾을 수 있도록 라벨로 찾는다
+  3. 이슈로 알린 뒤에도 workflow는 실패로 표시됨
