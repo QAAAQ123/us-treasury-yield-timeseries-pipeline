@@ -44,7 +44,9 @@
 - 책임: 저장된 CSV를 검증하고 문제가 있으면 GitHub Issue로 알림(CSV는 수정하지 않음)
 - 조건
   - 매주 일요일 실행(`cron: "0 22 * * 0"`, `timezone: "America/New_York"`). 예약 실행이 늦어져도 수집 전의 CSV를 검사하지 않도록 토요일 수집과 26시간 간격을 둔다.
-  - 수동 실행 가능(`workflow_dispatch`). 테스트 브랜치에서 실패 상황을 확인할 수 있도록 main 브랜치 조건은 두지 않는다.
+  - main 브랜치에서만 실행
+  - 수동 실행 가능(`workflow_dispatch`)
+  - jobs.validate.if를 main 브랜치 조건으로 작성(main이 아닌 다른 브랜치에서 수동 실행하는 실수 방지)
   - 권한: `contents: read`, `issues: write`(이슈 생성·댓글)
 - 순서
   1. validate_csv 모듈의 validate_csv 실행
