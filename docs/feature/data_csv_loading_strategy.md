@@ -123,7 +123,9 @@ Name: 0, dtype: object
 
 - 시점: 매주 일요일 22:00(America/New_York), `.github/workflows/validate_csv.yaml`
 - 입력: 저장된 `yield_curve.csv`, `yield_spread.csv` 전체. 읽기만 하고 수정하지 않는다.
-- 실패 시: 두 파일의 문제를 모아 `ValueError`(파일마다 처음 발견한 문제 하나) → GitHub Issue로 알림
+- 실패 시: 두 파일에서 발견한 문제를 모두 모아 `ValueError` → GitHub Issue로 알림
+  - 파일을 읽지 못하면 그 파일의 나머지 검사는 하지 않는다.
+  - 날짜가 비었거나 중복·순서 오류가 있으면 날짜 공백과 갱신 여부는 검사하지 않는다. 첫 날짜와 마지막 날짜를 믿을 수 없기 때문이다.
 
 | 함수 | 검사 |
 |---|---|
