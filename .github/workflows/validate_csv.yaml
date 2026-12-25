@@ -1,0 +1,66 @@
+name: Validate Stored CSV
+
+on:
+  schedule:
+    # Every Sunday at 22:00 New York time (EST / EDT)
+    - cron: "0 22 * * 0"
+      timezone: "America/New_York"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # 검증 실패 시 이슈 생성·댓글 작성에 필요
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      # shell: bash는 pipefail을 켜므로 tee를 거쳐도 검증 실패가 step 실패로 남는다
+      - name: Validate stored CSV
+        id: validate
+        shell: bash
+        run: |
+          python -c "from validate_csv import validate_csv; validate_csv()" 2>&1 | tee validation.log
+
+      - name: Report failure to GitHub Issue
+        if: failure() && steps.validate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          {
+            echo "저장된 CSV 검증에 실패했습니다."
+            echo
+            echo '```text'
+            cat validation.log
+            echo '```'
+            echo
+            echo "실행 로그: $RUN_URL"
+          } > issue_body.md
+
+          gh label create csv-validation --description "저장된 CSV 주간 검증 실패" --color d73a4a --force
+          issue_number=$(gh issue list --label csv-validation --state open --limit 1 --json number --jq '.[0].number // empty')
+
+          if [[ -n "$issue_number" ]]; then
+            gh issue comment "$issue_number" --body-file issue_body.md
+          else
+            gh issue create --title "저장된 CSV 검증 실패" --label csv-validation --body-file issue_body.md
+          fi
