@@ -5,17 +5,15 @@
 ## 대시보드
 
 - 대시보드: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/
-- 만기별 일드 시계열: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/yield_curve.html
-- 10Y–2Y, 10Y–3M, 30Y–5Y, 2Y–3M 스프레드 시계열: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/yield_spread.html
 
 ## 운영 현황
 
-2026-12-14 기준입니다.
+2026-12-25 기준입니다.
 
 | 항목 | 내용 |
 |---|---|
-| 자동 수집 시작 | 2026-11-18 (GitHub Actions 봇 데이터 커밋 12회) |
-| 적재 데이터 | 1990-01-02 ~ 2026-12-08, 13,490일 |
+| 자동 수집 시작 | 2026-11-18 (GitHub Actions 봇 데이터 커밋 23회) |
+| 적재 데이터 | 1990-01-02 ~ 2026-12-24, 13,506일 |
 | 실행 주기 | 매주 토요일 뉴욕 시간 20:00 수집 → 변경 시 커밋 → 배포 |
 | 검증 | PR마다 lint·unit·integration 테스트, 매주 수요일 E2E 테스트(실제 Treasury 서버 호출), 매주 일요일 저장된 CSV 검증 |
 
@@ -48,7 +46,9 @@
 | requests | API 데이터 수집 |
 | Plotly | 인터랙티브 시계열 시각화 |
 | JupyterLab | 데이터 탐색, 분석 및 시각화 검증 |
+| pandas-market-calendars | 미국 채권시장 영업일 누락 검사 |
 | pytest | 데이터 처리 및 계산 로직 테스트 |
+| requests-mock | HTTP 요청 모킹 |
 | Ruff | 코드 검사 및 포맷팅 |
 | GitHub Actions | 파이프라인 정기 실행 및 자동화 |
 | GitHub Pages | 시각화 결과물 배포 |
@@ -92,15 +92,15 @@ GitHub Actions를 이용해 데이터 수집과 배포를 자동화하고, GitHu
 
 ### Treasury XML URL 변경으로 수집 실패 ([#10](https://github.com/QAAAQ123/us-treasury-yield-timeseries-pipeline/issues/10))
 
-- 문제: 매주 E2E 테스트와 매일 collect 워크플로가 연도·월 단위 요청에서 404로 실패했습니다.
+- 문제: 2026년 12월 초, E2E 테스트와 collect 워크플로가 연도·월 단위 요청에서 404로 실패했습니다.
 - 원인: Treasury가 쿼리 파라미터 방식(`pages/xml?...`) URL을 연도별 파일(`par-yield-curve-rates-{year}.xml`)과 당월 파일 경로로 바꿨습니다.
 - 해결: 바뀐 URL로 수집 코드를 수정했습니다. 응답 XML 구조는 같아 파싱 코드는 그대로 썼습니다. 실제 서버를 호출하는 주간 E2E 테스트가 이 변경을 잡아냈습니다.
 
 ### 증분 적재의 누락 데이터 미복구 ([#12](https://github.com/QAAAQ123/us-treasury-yield-timeseries-pipeline/issues/12))
 
 - 문제: 2026-11-28 ~ 11-30 데이터가 CSV에서 빠졌고, 이후 실행에서도 복구되지 않았습니다.
-- 원인: 증분 적재가 실행 시점의 당월만 조회해서, 월말 영업일 데이터가 공개 지연·장애로 빠지면 다시 받을 경로가 없었습니다. 월 경계 휴장일 레코드도 생성되지 않았습니다.
-- 해결: 매일 전년도와 올해, 2개년 연도별 데이터를 받아 날짜 기준으로 upsert하도록 바꿨습니다. CSV 마지막 값으로 채우는 방식은 누락 영업일에 틀린 값을 조용히 저장할 수 있어 쓰지 않았습니다. 요청은 하루 2건으로 늘었지만 월·연도 경계 공백과 누락 영업일이 별도 로직 없이 다음 실행에서 복구됩니다.
+- 원인: 당시에는 증분 적재가 실행 시점의 당월만 조회해서, 월말 영업일 데이터가 공개 지연·장애로 빠지면 다시 받을 경로가 없었습니다. 월 경계 휴장일 레코드도 생성되지 않았습니다.
+- 해결: 실행할 때마다 전년도와 올해, 2개년 연도별 데이터를 받아 날짜 기준으로 upsert하도록 바꿨습니다. CSV 마지막 값으로 채우는 방식은 누락 영업일에 틀린 값을 조용히 저장할 수 있어 쓰지 않았습니다. 요청은 실행당 2건으로 늘었지만 월·연도 경계 공백과 누락 영업일이 별도 로직 없이 다음 실행에서 복구됩니다.
 
 ### 2027년 연도 전환 대응 ([#13](https://github.com/QAAAQ123/us-treasury-yield-timeseries-pipeline/issues/13), 모니터링 중)
 
