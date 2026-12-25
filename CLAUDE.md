@@ -12,6 +12,6 @@ CRITICAL: `data/mart/` CSV는 collect 봇이 커밋하는 운영 데이터다. �
 
 CRITICAL: 코드 동작을 바꾸면 `docs/`를 갱신한다. 기존 내용은 지우지 않고 `과거(~날짜)` / `현재(날짜~, 이슈 #N)`로 나눠 덧붙이고 상단에 수정일을 추가한다. 용어가 생기거나 바뀌면 `docs/data_glossary.md`도 갱신한다.
 
-- 워크플로: collect(매주 토요일 증분 적재 → deploy 실행), deploy(Pages 배포), ci(PR마다 ruff·unit·integration), e2e(매주 수요일)
+- 워크플로: collect(매주 토요일 증분 적재 → deploy 실행), deploy(Pages 배포), validate_csv(매주 일요일 저장된 CSV 검증, 실패 시 이슈), ci(PR마다 ruff·unit·integration), e2e(매주 수요일)
 - 커밋: Conventional Commits, 설명은 한국어
 - 브랜치: `feat/<설명>`, `fix/<이슈번호>-<설명>`
