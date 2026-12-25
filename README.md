@@ -1,12 +1,12 @@
 # U.S. Treasury Yield Timeseries Pipeline
 
-미국 재무부의 만기별 국채 수익률을 매주 자동으로 수집·정제하고, 10Y–2Y·10Y–3M 일드 스프레드를 계산해 GitHub Pages에 배포하는 배치 데이터 파이프라인입니다. 2026년 11월부터 운영 중입니다.
+미국 재무부의 만기별 국채 수익률을 매주 자동으로 수집·정제하고, 10Y–2Y·10Y–3M·30Y–5Y·2Y–3M 일드 스프레드를 계산해 GitHub Pages에 배포하는 배치 데이터 파이프라인입니다. 2026년 11월부터 운영 중입니다.
 
 ## 대시보드
 
 - 대시보드: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/
 - 만기별 일드 시계열: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/yield_curve.html
-- 10Y–2Y, 10Y–3M 스프레드 시계열: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/yield_spread.html
+- 10Y–2Y, 10Y–3M, 30Y–5Y, 2Y–3M 스프레드 시계열: https://qaaaq123.github.io/us-treasury-yield-timeseries-pipeline/yield_spread.html
 
 ## 운영 현황
 
@@ -24,7 +24,7 @@
 - 미국 국채 금리 데이터 매주 자동 수집
 - 만기별 일드 시계열 정제, 정합성 검증, 중복 제거
 - 날짜 기준 upsert 증분 적재로 누락 영업일 자동 복구
-- 10Y–2Y 및 10Y–3M 일드 스프레드 계산
+- 10Y–2Y, 10Y–3M, 30Y–5Y, 2Y–3M 일드 스프레드 계산
 - 일드·스프레드 시계열 인터랙티브 시각화 및 GitHub Pages 자동 배포
 
 ## 대상 지표
@@ -34,6 +34,8 @@
 | 일드 시계열 | 만기별 국채 수익률의 날짜별 변화 | 금리 환경과 만기별 금리 추이 | 금리 추이 분석, 스프레드 계산의 기초 데이터 |
 | 10Y–2Y Yield Spread | 10년물 금리 − 2년물 금리 | 장기 금리와 중기 금리 간 차이 | 장단기 금리 역전 모니터링, 채권시장 분석 및 경기 전망 |
 | 10Y–3M Yield Spread | 10년물 금리 − 3개월물 금리 | 장기 금리와 단기 금리 간 차이 | 뉴욕 연은의 경기침체 확률 추정 모델, 경기 선행 지표 분석 |
+| 30Y–5Y Yield Spread | 30년물 금리 − 5년물 금리 | 초장기 금리와 중기 금리 간 차이 | 장기 기간프리미엄(재정·물가 우려) 파악 |
+| 2Y–3M Yield Spread | 2년물 금리 − 3개월물 금리 | 중기 금리와 단기 금리 간 차이 | 향후 약 2년의 금리 인상·인하 기대 파악 |
 
 일반적으로 스프레드가 음수인 상태는 수익률 곡선의 역전을 의미합니다.
 
@@ -69,13 +71,13 @@
 
 ### 3. 스프레드 계산
 
-정제된 만기별 일드 시계열을 바탕으로 10Y–2Y 및 10Y–3M 스프레드를 계산하여 CSV(`data/mart/`)로 저장합니다.
+정제된 만기별 일드 시계열을 바탕으로 10Y–2Y, 10Y–3M, 30Y–5Y, 2Y–3M 스프레드를 계산하여 CSV(`data/mart/`)로 저장합니다.
 
 ### 4. 시각화
 
 Plotly를 활용해 다음 두 가지 인터랙티브 시계열 그래프를 생성합니다.
 - 만기별 일드 시계열 그래프
-- 10Y–2Y 및 10Y–3M 스프레드 시계열 그래프
+- 10Y–2Y, 10Y–3M, 30Y–5Y, 2Y–3M 스프레드 시계열 그래프
 
 ### 5. 자동화 및 배포
 

@@ -2,6 +2,7 @@
 최초 작성일: 2026-11-15
 1차 수정일: 2026-11-17/코드 기준 동기화
 2차 수정일: 2026-12-08/월·연도 경계 복구 시나리오(5.3) 추가(이슈 #12)
+3차 수정일: 2026-12-25/30Y–5Y, 2Y–3M 스프레드 검증 추가(이슈 #22)
 
 ## 1. 검증 대상 (`pipeline.py`)
 
@@ -85,11 +86,11 @@
 
 **검증 항목**
 - CSV 파일 2종(`curve_csv`, `spread_csv`)이 생성되고 크기가 0보다 크며, 데이터 행이 비어 있지 않다.
-- Curve CSV 컬럼이 `["date", *YIELD_DTYPES.keys()]`와 정확히 일치하고, Spread CSV 컬럼이 `["date", "spread_10y_2y", "spread_10y_3m"]`와 정확히 일치한다.
+- Curve CSV 컬럼이 `["date", *YIELD_DTYPES.keys()]`와 정확히 일치하고, Spread CSV 컬럼이 `["date", "spread_10y_2y", "spread_10y_3m", "spread_30y_5y", "spread_2y_3m"]`와 정확히 일치한다.
 - `date` 컬럼이 datetime 타입이며 결측이 없고, 날짜가 중복되지 않으며 오름차순으로 정렬되어 있다.
-- 숫자 컬럼(Curve의 각 금리, Spread의 두 스프레드)이 numeric 타입이다.
+- 숫자 컬럼(Curve의 각 금리, Spread의 네 스프레드)이 numeric 타입이다.
 - Curve와 Spread의 `date` 컬럼이 완전히 일치한다.
-- Spread 계산 결과가 `yield_10y - yield_2y`, `yield_10y - yield_3m`과 허용 오차 내에서 일치한다.
+- Spread 계산 결과가 `yield_10y - yield_2y`, `yield_10y - yield_3m`, `yield_30y - yield_5y`, `yield_2y - yield_3m`과 허용 오차 내에서 일치한다.
 - 만기별 제공 기간 정책이 적용되어 있다. 다음 날짜의 해당 만기 값이 결측이다.
   - `yield_1_5m`: 2025-02-17, `yield_2m`: 2018-10-15, `yield_4m`: 2022-10-18
   - `yield_20y`: 1992-01-02, `yield_30y`: 2004-01-02
@@ -119,7 +120,7 @@
 - 삭제하지 않은 나머지 레코드가 증분 실행 전후로 변하지 않았다.
 - 증분 실행 후 Curve와 Spread 각각의 행 수가 초기 적재 직후와 같다.
 - Curve와 Spread 각각에서 `date` 컬럼이 중복 없이 유일하고 오름차순으로 정렬되어 있으며, 두 CSV의 `date` 컬럼이 완전히 일치한다.
-- 컬럼 스키마가 초기 적재 테스트와 동일하다. (Curve: `["date", *YIELD_DTYPES.keys()]`, Spread: `["date", "spread_10y_2y", "spread_10y_3m"]`)
+- 컬럼 스키마가 초기 적재 테스트와 동일하다. (Curve: `["date", *YIELD_DTYPES.keys()]`, Spread: `["date", *SPREAD_DTYPES.keys()]`)
 - 증분 파이프라인을 한 번 더 실행해도 Curve와 Spread의 행 수 및 값이 변하지 않는다. (멱등성)
 
 ### 5.3 증분 적재 월·연도 경계 복구 E2E 테스트(2026-12-08 추가, 이슈 #12)
