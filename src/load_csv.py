@@ -94,16 +94,21 @@ def _save(curve_df: pd.DataFrame) -> None:
 def _to_spread(curve_df: pd.DataFrame) -> pd.DataFrame:
     """Yield Curve DataFrame으로부터 Yield Spread DataFrame을 생성한다.
 
-    10년물 금리와 2년물 금리, 3개월물 금리의 차이를 각각 계산한다.
+    10년물-2년물, 10년물-3개월물, 30년물-5년물, 2년물-3개월물 금리 차이를
+    각각 계산한다. 계산에 쓰는 금리가 하나라도 없으면 빈 값이 된다.
 
     Args:
         curve_df: Yield Spread 계산에 사용할 Yield Curve DataFrame.
     Returns:
-        date, spread_10y_2y, spread_10y_3m 컬럼으로 구성된 DataFrame.
+        date, spread_10y_2y, spread_10y_3m, spread_30y_5y, spread_2y_3m
+        컬럼으로 구성된 DataFrame.
     """
+
     return curve_df[["date"]].assign(
         spread_10y_2y=curve_df["yield_10y"] - curve_df["yield_2y"],
         spread_10y_3m=curve_df["yield_10y"] - curve_df["yield_3m"],
+        spread_30y_5y=curve_df["yield_30y"] - curve_df["yield_5y"],
+        spread_2y_3m=curve_df["yield_2y"] - curve_df["yield_3m"],
     )
 
 

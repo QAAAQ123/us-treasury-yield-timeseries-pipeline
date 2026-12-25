@@ -17,7 +17,7 @@
 3. 2024년부터 현재 연도까지의 연도별 데이터 수집: fetch_yield_curve_xml
 4. 연도별 데이터를 record(`list[dict]`)으로 변환: parse_yield_curve_records
 5. archive와 연도별 records를 결합
-   - 현재(2026-12-24~, 이슈 #16): 결측 처리 전에 수집 검증 실행: validate_records(증분 적재 2단계와 같음)
+   - 결측 처리 전에 수집 검증 실행: validate_records(증분 적재 2단계와 같음)
 6. 결측 데이터 처리 및 데이터 정책 적용: handle_missing_data
 7. 데이터 처리를 마친 records를 DataFrame으로 변환: create_yield_curve_dataframe
 8. Yield Curve, Yield Spread CSV 저장: initialize_csv
@@ -31,7 +31,7 @@
      - 어느 한 연도라도 404 등으로 요청이 실패하면 `requests.HTTPError`로 실패(1월 초 올해 파일이 없을 때 포함)
 2. 수집한 데이터를 파싱후 record(`list[dict]`)로 변환: parse_yield_curve_records
    - 수집한 record가 없으면 이후 단계를 실행하지 않고 종료
-   - 현재(2026-12-24~, 이슈 #16): 결측 처리 전에 수집 검증 실행: validate_records
+   - 결측 처리 전에 수집 검증 실행: validate_records
      - date 누락, 날짜 중복·순서 위반이면 `ValueError`로 중단(CSV 변경 없음)
      - SIFMA 영업일 누락, 달력 사용 불가는 경고만 남기고 계속
      - 저장 직전 검증(`load_csv._validate`)과의 역할 구분은 `data_csv_loading_strategy.md` 5장 참고
@@ -47,15 +47,13 @@
 - workflow별 조건, 권한 등 상세 내용은 `deploy_strategy.md` 참고
 
 ### Workflow 실행 정책
-- Workflow 파일: `.github/workflows/collect.yaml`(수집), `.github/workflows/deploy.yaml`(배포)
-  - 현재(2026-12-25~, 이슈 #17): `.github/workflows/validate_csv.yaml`(저장된 CSV 검증) 추가
+- Workflow 파일: `.github/workflows/collect.yaml`(수집), `.github/workflows/deploy.yaml`(배포), `.github/workflows/validate_csv.yaml`(저장된 CSV 검증)
 - collect 실행 주기: 매일 1회, 미국 동부 시간(New York) 20:00
   - 과거(~2026-12-23): 매일 1회, 미국 동부 시간(New York) 20:00
   - 현재(2026-12-24~, 이슈 #15): 매주 토요일 1회, 미국 동부 시간(New York) 20:00
 - validate_csv 실행 주기(2026-12-25~, 이슈 #17): 매주 일요일 1회, 미국 동부 시간(New York) 22:00
 - 시간대: America/New_York
-- 수동 실행 지원: 두 workflow 모두 workflow_dispatch
-  - 현재(2026-12-25~, 이슈 #17): validate_csv도 지원
+- 수동 실행 지원: 세 workflow 모두 workflow_dispatch
 - 초기 데이터:
   - 최초 1회 `run_initial_pipeline()`을 별도로 실행하여 전체 CSV를 생성
   - 초기 적재 완료 후 증분 적재 Workflow 활성화

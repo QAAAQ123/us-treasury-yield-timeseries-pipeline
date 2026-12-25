@@ -42,6 +42,8 @@ SPREAD_LABELS = {
     "date": "Date",
     "spread_10y_2y": "T10Y2Y",
     "spread_10y_3m": "T10Y3M",
+    "spread_30y_5y": "T30Y5Y(5s30s)",
+    "spread_2y_3m": "T2Y3M",
 }
 
 SPREAD_DTYPES = {column: "float64" for column in SPREAD_LABELS if column != "date"}

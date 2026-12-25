@@ -39,6 +39,8 @@ def test_save_initial_csv_with_real_data(tmp_path, monkeypatch):
         "date",
         "spread_10y_2y",
         "spread_10y_3m",
+        "spread_30y_5y",
+        "spread_2y_3m",
     ]
     pd.testing.assert_series_equal(saved_spread_df["date"], saved_curve_df["date"])
     pd.testing.assert_series_equal(
@@ -54,6 +56,24 @@ def test_save_initial_csv_with_real_data(tmp_path, monkeypatch):
         saved_spread_df["spread_10y_3m"],
         (saved_curve_df["yield_10y"] - saved_curve_df["yield_3m"]).rename(
             "spread_10y_3m"
+        ),
+        check_exact=False,
+        rtol=1e-12,
+        atol=1e-12,
+    )
+    pd.testing.assert_series_equal(
+        saved_spread_df["spread_30y_5y"],
+        (saved_curve_df["yield_30y"] - saved_curve_df["yield_5y"]).rename(
+            "spread_30y_5y"
+        ),
+        check_exact=False,
+        rtol=1e-12,
+        atol=1e-12,
+    )
+    pd.testing.assert_series_equal(
+        saved_spread_df["spread_2y_3m"],
+        (saved_curve_df["yield_2y"] - saved_curve_df["yield_3m"]).rename(
+            "spread_2y_3m"
         ),
         check_exact=False,
         rtol=1e-12,

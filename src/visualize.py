@@ -72,11 +72,12 @@ def create_curve_chart_html(df: pd.DataFrame) -> str:
 def create_spread_chart_html(df: pd.DataFrame) -> str:
     """Yield Spread 차트를 생성한다.
 
-    10년물과 2년물, 3개월물 금리 간 스프레드를 시각화하며,
+    10년물-2년물, 10년물-3개월물, 30년물-5년물, 2년물-3개월물 스프레드를 시각화하며,
     양수와 음수를 구분할 수 있도록 0 기준선을 표시한다
 
     Args:
-        df: date, spread_10y_2y, spread_10y_3m 컬럼을 포함하는 DataFrame
+        df: date, spread_10y_2y, spread_10y_3m, spread_30y_5y, spread_2y_3m
+            컬럼을 포함하는 DataFrame
 
     Returns:
         Yield Spread 차트를 표현하는 HTML 문자열
