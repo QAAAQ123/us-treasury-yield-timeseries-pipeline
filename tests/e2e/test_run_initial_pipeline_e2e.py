@@ -41,6 +41,8 @@ def test_run_initial_pipeline_creates_valid_csv_and_html(tmp_path, monkeypatch):
         "date",
         "spread_10y_2y",
         "spread_10y_3m",
+        "spread_30y_5y",
+        "spread_2y_3m",
     ]
 
     # 날짜 무결성 검증
@@ -81,6 +83,22 @@ def test_run_initial_pipeline_creates_valid_csv_and_html(tmp_path, monkeypatch):
     np.testing.assert_allclose(
         spread_df["spread_10y_3m"].to_numpy(),
         (curve_df["yield_10y"] - curve_df["yield_3m"]).to_numpy(),
+        rtol=0,
+        atol=1e-9,
+        equal_nan=True,
+    )
+
+    np.testing.assert_allclose(
+        spread_df["spread_30y_5y"].to_numpy(),
+        (curve_df["yield_30y"] - curve_df["yield_5y"]).to_numpy(),
+        rtol=0,
+        atol=1e-9,
+        equal_nan=True,
+    )
+
+    np.testing.assert_allclose(
+        spread_df["spread_2y_3m"].to_numpy(),
+        (curve_df["yield_2y"] - curve_df["yield_3m"]).to_numpy(),
         rtol=0,
         atol=1e-9,
         equal_nan=True,
