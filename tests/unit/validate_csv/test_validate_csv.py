@@ -93,3 +93,35 @@ def test_stale_csv_raises_value_error(paths):
 
     with pytest.raises(ValueError, match="yield_curve.csv: .*7일"):
         run_validation()
+
+
+def test_all_problems_in_one_file_are_reported(paths):
+    """컬럼 누락, 날짜 공백, 갱신 멈춤이 겹치면 모두 알린다"""
+    today = datetime.now(NY_TZ).date()
+    dates = pd.date_range(end=today - timedelta(days=7), periods=3)
+    _edit(
+        paths[0],
+        lambda df: df.assign(date=dates).drop(index=1).drop(columns="yield_1m"),
+    )
+
+    with pytest.raises(ValueError) as error:
+        run_validation()
+
+    problems = str(error.value).splitlines()
+    assert len(problems) == 3
+    assert all(problem.startswith("yield_curve.csv: ") for problem in problems)
+    assert "yield_1m" in problems[0]
+    assert "달력 날짜" in problems[1]
+    assert "7일" in problems[2]
+
+
+def test_invalid_dates_skip_checks_that_need_valid_dates(paths):
+    """날짜가 잘못되면 컬럼 누락만 함께 알리고 공백·갱신 검사는 건너뛴다"""
+    _edit(paths[0], lambda df: df.iloc[::-1].drop(columns="yield_1m"))
+
+    with pytest.raises(ValueError) as error:
+        run_validation()
+
+    column_problem, date_problem = str(error.value).splitlines()
+    assert "yield_1m" in column_problem
+    assert "오름차순" in date_problem
